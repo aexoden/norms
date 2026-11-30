@@ -10,7 +10,7 @@
 
 # renovate: datasource=rust-version depName=rust
 rust_toolchain:
-  default: "1.100.0"
+  default: "1.100.1"
   when: false
 
 # renovate: datasource=python-version depName=python
