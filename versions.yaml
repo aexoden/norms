@@ -126,7 +126,7 @@ action_rustfmt:
 
 # renovate: datasource=github-tags depName=EmbarkStudios/cargo-deny-action
 action_cargo_deny:
-  default: "81891abc19297b21343b15ef67dc61e4aea74fda # v2.1.4"
+  default: "bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5"
   when: false
 
 # renovate: datasource=github-tags depName=taiki-e/install-action
