@@ -185,12 +185,12 @@ npm_types_node:
 
 # renovate: datasource=npm depName=eslint
 npm_eslint:
-  default: "10.15.0"
+  default: "10.16.0"
   when: false
 
 # renovate: datasource=npm depName=eslint-config-prettier
 npm_eslint_config_prettier:
-  default: "10.1.8"
+  default: "10.1.9"
   when: false
 
 # renovate: datasource=npm depName=jiti
