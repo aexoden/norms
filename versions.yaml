@@ -45,7 +45,7 @@ cargo_llvm_cov_version:
 
 # renovate: datasource=pypi depName=prek
 prek_version:
-  default: "0.5.12"
+  default: "0.6.0"
   when: false
 
 # Hooks
