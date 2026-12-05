@@ -134,7 +134,7 @@ jobs:
           prek run --stage commit-msg --commit-msg-filename "$RUNNER_TEMP/commit-msg.txt"
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
 
       # The hooks run with the template's prek, so this checks that the oldest prek the config
       # allows still reads it, as the template job does for each render.
@@ -368,7 +368,7 @@ jobs:
         uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
 
       # Renovate updates the versions the template pins without re-rendering the fixtures, which
       # the snapshots don't see. This fails only when a change the checks see wasn't re-rendered.
@@ -449,7 +449,7 @@ jobs:
           tool: prek@${{ steps.versions.outputs.prek }}
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
 
       # The rendered project's package.json selects the pnpm and Node.js versions it uses.
       - name: Install pnpm
