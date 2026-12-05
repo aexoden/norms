@@ -220,7 +220,7 @@ npm_typescript_eslint:
 
 # renovate: datasource=npm depName=vite
 npm_vite:
-  default: "8.4.0"
+  default: "8.4.1"
   when: false
 
 # renovate: datasource=npm depName=vitest
