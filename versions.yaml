@@ -200,7 +200,7 @@ npm_jiti:
 
 # renovate: datasource=npm depName=prettier
 npm_prettier:
-  default: "3.10.1"
+  default: "3.10.2"
   when: false
 
 # renovate: datasource=npm depName=prettier-plugin-packagejson
