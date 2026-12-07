@@ -62,7 +62,7 @@ hook_markdownlint_cli2:
 
 # renovate: datasource=github-tags depName=tombi-toml/tombi-pre-commit
 hook_tombi:
-  default: "v1.11.3"
+  default: "v1.11.4"
   when: false
 
 # renovate: datasource=github-tags depName=zizmorcore/zizmor-pre-commit
@@ -106,7 +106,7 @@ action_reuse:
 
 # renovate: datasource=github-tags depName=tombi-toml/setup-tombi
 action_setup_tombi:
-  default: "7417bd6e820cf0d4f89d77b48d13ba5d060435bf # v1.11.3"
+  default: "8db5783a902890d78c51007afcc16036e02c9f76 # v1.11.4"
   when: false
 
 # renovate: datasource=github-tags depName=zizmorcore/zizmor-action
