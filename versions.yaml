@@ -20,7 +20,7 @@ python_version:
 
 # renovate: datasource=pypi depName=uv
 uv_version:
-  default: "0.13.12"
+  default: "0.13.13"
   when: false
 
 # renovate: datasource=node-version depName=node
