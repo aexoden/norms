@@ -73,6 +73,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is temporary, and has an item in the project's open work that goes with it.
   The template's `AGENTS.md` tells agents to ask before adding one, as for a
   waiver, and to remove it with its item. `copier update` brings that in.
+- The template's `astral-sh/setup-uv` steps no longer set
+  `require-checksums: true`, and `STANDARDS.md` now advises against it. setup-uv
+  still checks uv's checksum, taking it from Astral's `astral-sh/versions` for
+  a uv newer than its own release, which the option rejects. Since setup-uv
+  releases trail uv's, almost every Renovate update of uv failed CI with it.
+  `copier update` removes it.
 
 ### Fixed
 

@@ -756,10 +756,13 @@ The `norms-verify` job runs the norms that the hook's `rev` pins:
   `uv sync`, sets `version` to an exact uv version, since the action otherwise
   installs the newest uv that `required-version` allows. A job that only runs
   tools through `uvx` doesn't install the project, so its uv needn't be pinned.
-  A step that pins uv also sets `require-checksums: true`, so that setup-uv
-  fails rather than install a uv whose checksum it doesn't know. setup-uv knows
-  the checksums of the uv releases before its own, so a Renovate update of uv
-  that fails this way waits for the setup-uv release that knows it.
+  setup-uv checks the uv it downloads against a checksum it bundles or, for a
+  uv newer than its own release, the one in Astral's
+  [`astral-sh/versions`](https://github.com/astral-sh/versions). Don't set
+  `require-checksums: true`, which rejects the latter: setup-uv releases trail
+  uv's, and Renovate holds back both updates for its minimum release age, so
+  its update of uv is almost always to a version the pinned setup-uv doesn't
+  know, and CI would fail on it.
 - Tools that no Renovate manager tracks, such as those installed with
   `taiki-e/install-action`, are pinned as described in [Automated
   Updates](#automated-updates).
