@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Warn when a Copier answers file gives `_src_path` with Copier's `gh:` or `gl:`
+  shorthand (`copier-answers-src-path`), as `STANDARDS.md` now forbids, since
+  Renovate can't look up template updates with it. The warning names the full
+  URL to use instead.
+
 ### Fixed
 
 - `README.md` and `copier.yaml` give the template as

@@ -28,6 +28,15 @@ fail  gitattributes-exists  .gitattributes: exists
 fail  editorconfig-exists  .editorconfig: exists
       File not found
 pass  yaml-extension  YAML files use .yaml
+warn  copier-answers-src-path  .copier-answers.yml: _src_path is a URL Renovate can look up
+      _src_path uses Copier's gh: shorthand, which Renovate can't look up template updates with: set it to https://github.com/aexoden/norms
+warn  copier-answers-src-path  apps/admin/.copier-answers.yml: _src_path is a URL Renovate can look up
+      Invalid YAML: error: line 1 column 12: unclosed bracket '['
+       --> <input>:1:12
+        |
+      1 | _src_path: [unclosed
+        |            ^ unclosed bracket '['
+pass  copier-answers-src-path  apps/web/.copier-answers.web.yaml: _src_path is a URL Renovate can look up
 fail  markdownlint-cli2-exists  .markdownlint-cli2.jsonc: exists
       File not found
 fail  prek-config-exists  prek.toml: exists

@@ -41,10 +41,10 @@ use pep508_rs::pep440_rs::Version;
 
 use crate::cargo_workspace::{CargoWorkspaceMembers, find_members};
 use crate::config::{
-    CLIPPY_TOML, CargoConfig, CargoToml, ClippyToml, DENY_TOML, DenyToml, DevboxConfig,
-    EditorConfig, GIT_ARCHIVAL, HIDDEN_CLIPPY_TOML, MarkdownlintCli2Config, NormsConfig,
-    OTHER_DENY_TOMLS, PYTHON_VERSION, PackageJson, PnpmWorkspace, PrekConfig, PrettierConfig,
-    PyprojectToml, RenovateConfig, ReuseToml, RustToolchain, TsConfig, Workflow,
+    CLIPPY_TOML, CargoConfig, CargoToml, ClippyToml, CopierAnswers, DENY_TOML, DenyToml,
+    DevboxConfig, EditorConfig, GIT_ARCHIVAL, HIDDEN_CLIPPY_TOML, MarkdownlintCli2Config,
+    NormsConfig, OTHER_DENY_TOMLS, PYTHON_VERSION, PackageJson, PnpmWorkspace, PrekConfig,
+    PrettierConfig, PyprojectToml, RenovateConfig, ReuseToml, RustToolchain, TsConfig, Workflow,
     is_other_deny_toml, parse_python_version,
 };
 use crate::detection::Detection;
@@ -135,6 +135,7 @@ pub(crate) struct ProjectContext {
     workflows: OnceLock<BTreeMap<String, ConfigStatus<Workflow>>>,
     markdownlint_configs: OnceLock<Vec<PathBuf>>,
     yml_files: OnceLock<Vec<PathBuf>>,
+    copier_answers: OnceLock<BTreeMap<PathBuf, ConfigStatus<CopierAnswers>>>,
     release_tags: OnceLock<Vec<String>>,
     release: OnceLock<Release>,
 }
@@ -161,6 +162,7 @@ impl ProjectContext {
             workflows: OnceLock::new(),
             markdownlint_configs: OnceLock::new(),
             yml_files: OnceLock::new(),
+            copier_answers: OnceLock::new(),
             release_tags: OnceLock::new(),
             release: OnceLock::new(),
         }
@@ -275,6 +277,27 @@ impl ProjectContext {
                 .map_or_default(NormsConfig::excluded_paths);
 
             crate::detection::find_yml_files(&self.path, &excluded)
+        })
+    }
+
+    /// The project's Copier answers files, parsed, by their paths relative to the root (cached). See
+    /// [`crate::detection::find_copier_answers_files`].
+    ///
+    /// The directories `norms.toml` excludes aren't searched; if `norms.toml` is malformed, none are excluded.
+    pub(crate) fn copier_answers(&self) -> &BTreeMap<PathBuf, ConfigStatus<CopierAnswers>> {
+        self.copier_answers.get_or_init(|| {
+            let excluded = self
+                .norms()
+                .as_ref_ok()
+                .map_or_default(NormsConfig::excluded_paths);
+
+            crate::detection::find_copier_answers_files(&self.path, &excluded)
+                .into_iter()
+                .map(|path| {
+                    let answers = parse_yaml_file(&self.path.join(&path));
+                    (path, answers)
+                })
+                .collect()
         })
     }
 

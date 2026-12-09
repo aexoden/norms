@@ -4,6 +4,7 @@
 mod cargo;
 mod cargoconfig;
 mod clippy;
+mod copier;
 mod deny;
 mod devbox;
 mod editorconfig;
@@ -27,6 +28,7 @@ mod workflow;
 pub(crate) use cargo::{CargoDependency, CargoToml, CargoWorkspace, LintLevel};
 pub(crate) use cargoconfig::CargoConfig;
 pub(crate) use clippy::{CLIPPY_TOML, ClippyToml, HIDDEN_CLIPPY_TOML};
+pub(crate) use copier::CopierAnswers;
 pub(crate) use deny::{DENY_TOML, DenyToml, OTHER_DENY_TOMLS, is_other_deny_toml};
 pub(crate) use devbox::DevboxConfig;
 pub(crate) use editorconfig::EditorConfig;

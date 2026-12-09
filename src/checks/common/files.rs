@@ -674,6 +674,26 @@ pub(crate) fn check_yaml_extension(ctx: &ProjectContext, report: &mut Report) {
     );
 }
 
+/// Check that each Copier answers file gives the template's source as Renovate can look it up, rather than with a
+/// shorthand of Copier's such as `gh:`. Renovate's copier manager proposes template updates from the tags of
+/// `_src_path`, which it passes to Git as it is.
+///
+/// A malformed answers file only warns, since the file is optional and this check is of its `_src_path` alone.
+pub(crate) fn check_copier_answers(ctx: &ProjectContext, report: &mut Report) {
+    for (path, answers) in ctx.copier_answers() {
+        let outcome = match answers {
+            ConfigStatus::NotFound => continue,
+            ConfigStatus::ParseError { error } => Err(error.clone()),
+            ConfigStatus::Ok(answers) => answers.check_src_path(),
+        };
+        report.should(
+            "copier-answers-src-path",
+            format!("{}: _src_path is a URL Renovate can look up", slashed(path)),
+            outcome,
+        );
+    }
+}
+
 //
 // Markdown
 //

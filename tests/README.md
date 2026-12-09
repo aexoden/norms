@@ -43,6 +43,10 @@ re-renders them, as `AGENTS.md` describes.
   directory and an excluded `vendor/` to skip; its `norms.toml` also excludes a
   missing directory. Of the TypeScript components, one has a single
   `tsconfig.json` and the other one that references only `tsconfig.app.json`.
+  Its Copier answers files give `_src_path` with the `gh:` shorthand at the
+  root, as a full URL under another template's name in `apps/web/`, and as
+  malformed YAML in `apps/admin/`; those under `node_modules/` and `vendor/` are
+  skipped.
 - `unpinned` has applications whose manifests break the pinning standards (one
   also pins pnpm through Corepack's `packageManager`), beside a Python library
   that isn't checked for them, and release ages other than 3 days.

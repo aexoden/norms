@@ -56,6 +56,35 @@ pub(crate) fn find_markdownlint_configs(root: &Path) -> Vec<PathBuf> {
     )
 }
 
+/// Whether a file is a Copier answers file by its name: `.copier-answers.yml`, Copier's default, or another name such
+/// as `.copier-answers.other.yaml`, the convention for the answers of another template. These are the names Renovate's
+/// copier manager reads, but for those with a further suffix, such as a template's own `.copier-answers.yml.jinja`,
+/// which aren't answers files.
+fn is_copier_answers_file(name: &OsStr) -> bool {
+    name.to_str()
+        .and_then(|name| name.strip_prefix(".copier-answers"))
+        .and_then(|rest| {
+            rest.strip_suffix(".yml")
+                .or_else(|| rest.strip_suffix(".yaml"))
+        })
+        .is_some_and(|infix| infix.is_empty() || infix.len() > 1 && infix.starts_with('.'))
+}
+
+/// Find the project's Copier answers files (see [`is_copier_answers_file`]), by their paths relative to the root, in a
+/// stable order.
+///
+/// The search covers the same files as [`find_yml_files`].
+pub(crate) fn find_copier_answers_files(root: &Path, excluded: &[PathBuf]) -> Vec<PathBuf> {
+    let filter_root = root.to_path_buf();
+    let excluded = excluded.to_vec();
+
+    find_committed_files(
+        root,
+        move |entry| is_skipped(entry, &filter_root, &excluded),
+        |entry| is_copier_answers_file(entry.file_name()),
+    )
+}
+
 /// Find the project's files with the `.yml` extension, by their paths relative to the root, in a stable order.
 ///
 /// The search covers what the project's own `.gitignore` files leave in, hidden directories such as `.github/`
@@ -381,6 +410,28 @@ mod tests {
                 "mkdocs.yml"
             ]
         );
+    }
+
+    #[test]
+    fn copier_answers_files_are_named_as_renovate_finds_them() {
+        for name in [
+            ".copier-answers.yml",
+            ".copier-answers.yaml",
+            ".copier-answers.docs.yml",
+            ".copier-answers.a.b.yaml",
+        ] {
+            assert!(is_copier_answers_file(OsStr::new(name)), "{name}");
+        }
+        for name in [
+            "copier-answers.yml",
+            ".copier-answers..yml",
+            ".copier-answersdocs.yml",
+            ".copier-answers.json",
+            ".copier-answers.yml.bak",
+            ".copier-answers",
+        ] {
+            assert!(!is_copier_answers_file(OsStr::new(name)), "{name}");
+        }
     }
 
     #[test]

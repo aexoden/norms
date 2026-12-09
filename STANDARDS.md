@@ -775,6 +775,12 @@ normally contains only:
 
 A project may add rules of its own.
 
+A project rendered from a Copier template, such as norms' own, gives
+`copier copy` the template's full URL (`https://github.com/aexoden/norms`), not
+a shorthand such as `gh:aexoden/norms`. Copier records it in the answers file as
+`_src_path`, where Renovate looks up new versions of the template, and Renovate
+can't follow the shorthand.
+
 A workflow that installs or runs a tool at a version no Renovate manager reads,
 such as through `taiki-e/install-action`'s `tool` input, `uvx`, `cargo install`
 or `pnpm dlx`, pins it in an environment variable ending in `_VERSION`, in the

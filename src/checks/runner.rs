@@ -27,6 +27,7 @@ pub(crate) fn run_all_checks(ctx: &ProjectContext, report: &mut Report) {
     common::check_gitattributes(ctx, report);
     common::check_editorconfig(ctx, report);
     common::check_yaml_extension(ctx, report);
+    common::check_copier_answers(ctx, report);
     common::check_markdownlint(ctx, report);
     common::check_devbox(ctx, report);
     common::check_prek(ctx, report);
