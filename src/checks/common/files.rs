@@ -17,6 +17,7 @@ use crate::config::{
 use crate::context::{ComponentContext, ConfigStatus, MARKDOWNLINT_CLI2_CONFIG, ProjectContext};
 use crate::models::Language;
 use crate::models::slashed;
+use crate::release::section_headings;
 use crate::report::{Issue, Outcome, Report, file_exists};
 
 //
@@ -228,6 +229,68 @@ pub(crate) fn check_changelog(ctx: &ProjectContext, report: &mut Report) {
         Outcome::issue(format!(
             "Not found: CHANGELOG.md, which the project needs because {releases}"
         )),
+    );
+}
+
+/// Check that `CHANGELOG.md`, where there is one, starts with an `[Unreleased]` section, which collects the notable
+/// changes since the last release as they land. A changelog without one, such as one written only at releases, is
+/// caught up as the standards describe.
+pub(crate) fn check_changelog_unreleased(ctx: &ProjectContext, report: &mut Report) {
+    const CATCH_UP: &str = "fill it from the commits since the latest release, as the standards' Changelog section \
+                            describes";
+    let is_unreleased = |heading: &&str| heading.eq_ignore_ascii_case("[Unreleased]");
+    let outcome = match ctx.changelog() {
+        ConfigStatus::NotFound => return,
+        ConfigStatus::ParseError { error } => Err(error.clone()),
+        ConfigStatus::Ok(content) => {
+            let headings: Vec<&str> = section_headings(content).collect();
+            let shown = |heading: &str| {
+                if heading.is_empty() {
+                    "an empty heading".to_owned()
+                } else {
+                    heading.to_owned()
+                }
+            };
+            // A heading meant as the section, such as `Unreleased` or `[Unreleased] - TBD`, is renamed or moved
+            // rather than another added, which would leave two.
+            let meant_as_unreleased = |heading: &&str| {
+                heading.eq_ignore_ascii_case("Unreleased")
+                    || heading.to_ascii_lowercase().starts_with("[unreleased]")
+            };
+            match headings.first() {
+                Some(heading) if is_unreleased(heading) => Ok(()),
+                Some(heading) if meant_as_unreleased(heading) => Err(format!(
+                    "The first section is {heading}, not [Unreleased]: rename it to ## [Unreleased], with a link \
+                     definition"
+                )),
+                Some(heading) if headings.iter().any(is_unreleased) => Err(format!(
+                    "The first section is {}, not [Unreleased]: move ## [Unreleased] above it",
+                    shown(heading)
+                )),
+                Some(heading)
+                    if let Some(later) =
+                        headings.iter().find(|other| meant_as_unreleased(other)) =>
+                {
+                    Err(format!(
+                        "The first section is {}, not [Unreleased]: rename ## {later} to ## [Unreleased], with a link \
+                     definition, and move it above",
+                        shown(heading)
+                    ))
+                }
+                Some(heading) => Err(format!(
+                    "The first section is {}, not [Unreleased]: add ## [Unreleased] above it, and {CATCH_UP}",
+                    shown(heading)
+                )),
+                None => Err(format!(
+                    "No [Unreleased] section: add ## [Unreleased] at the top, and {CATCH_UP}"
+                )),
+            }
+        }
+    };
+    report.should(
+        "changelog-unreleased",
+        "CHANGELOG.md: starts with [Unreleased]",
+        outcome,
     );
 }
 
@@ -835,6 +898,93 @@ mod tests {
         ] {
             assert!(!imports_agents(content), "{content}");
         }
+    }
+
+    /// The results of `changelog-unreleased` for a project whose `CHANGELOG.md` is `changelog`, or that has none.
+    fn changelog_unreleased(changelog: Option<&[u8]>) -> Vec<(Status, String)> {
+        let dir = tempfile::TempDir::new().unwrap();
+        if let Some(changelog) = changelog {
+            std::fs::write(dir.path().join("CHANGELOG.md"), changelog).unwrap();
+        }
+        let mut report = Report::new(dir.path().to_path_buf(), Vec::new());
+        check_changelog_unreleased(&ProjectContext::new(dir.path().to_path_buf()), &mut report);
+        report
+            .results
+            .iter()
+            .map(|result| (result.status, result.message.clone()))
+            .collect()
+    }
+
+    /// The single warning `changelog-unreleased` gives for `changelog`.
+    fn unreleased_warning(changelog: &str) -> String {
+        match changelog_unreleased(Some(changelog.as_bytes())).as_slice() {
+            [(Status::Warn, message)] => message.clone(),
+            results => panic!("{changelog:?}: {results:?}"),
+        }
+    }
+
+    const CATCH_UP: &str = "fill it from the commits since the latest release, as the standards' Changelog section \
+                            describes";
+
+    #[test]
+    fn changelogs_start_with_unreleased() {
+        assert_eq!(changelog_unreleased(None), []);
+
+        for changelog in [
+            "# Changelog\n\n## [Unreleased]\n",
+            "# Changelog\n\n## [unreleased]\n\n## [0.1.0] - 2026-01-10\n",
+            "# Changelog\r\n\r\n## [Unreleased]\r\n",
+        ] {
+            assert_eq!(
+                changelog_unreleased(Some(changelog.as_bytes())),
+                [(Status::Pass, String::new())],
+                "{changelog:?}"
+            );
+        }
+
+        assert_eq!(
+            unreleased_warning("# Changelog\n\n## [0.1.0] - 2026-01-10\n"),
+            format!(
+                "The first section is [0.1.0] - 2026-01-10, not [Unreleased]: add ## [Unreleased] above it, and \
+                 {CATCH_UP}"
+            )
+        );
+        assert_eq!(
+            unreleased_warning("# Changelog\n\n##\n\n## [0.1.0]\n"),
+            format!(
+                "The first section is an empty heading, not [Unreleased]: add ## [Unreleased] above it, and \
+                 {CATCH_UP}"
+            )
+        );
+        assert_eq!(
+            unreleased_warning("# Changelog\n"),
+            format!("No [Unreleased] section: add ## [Unreleased] at the top, and {CATCH_UP}")
+        );
+        assert!(
+            matches!(changelog_unreleased(Some(&[0xff, 0xfe])).as_slice(), [(Status::Warn, message)] if message.starts_with("Could not read file"))
+        );
+    }
+
+    #[test]
+    fn unreleased_sections_out_of_place_are_moved_or_renamed() {
+        assert_eq!(
+            unreleased_warning("# Changelog\n\n## [0.1.0]\n\n## [Unreleased]\n"),
+            "The first section is [0.1.0], not [Unreleased]: move ## [Unreleased] above it"
+        );
+        for heading in ["Unreleased", "[Unreleased] - TBD", "[Unreleased][]"] {
+            assert_eq!(
+                unreleased_warning(&format!("# Changelog\n\n## {heading}\n\n## [0.1.0]\n")),
+                format!(
+                    "The first section is {heading}, not [Unreleased]: rename it to ## [Unreleased], with a link \
+                     definition"
+                )
+            );
+        }
+        assert_eq!(
+            unreleased_warning("# Changelog\n\n## [1.0.0]\n\n## [Unreleased] - x\n"),
+            "The first section is [1.0.0], not [Unreleased]: rename ## [Unreleased] - x to ## [Unreleased], with a \
+             link definition, and move it above"
+        );
     }
 
     #[cfg(unix)]

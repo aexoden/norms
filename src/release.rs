@@ -3,13 +3,9 @@
 
 //! The project's latest release, whose version every manifest that carries one names.
 
-use std::fs;
-use std::io::ErrorKind;
-use std::path::Path;
-use std::sync::LazyLock;
-
-use regex::Regex;
 use semver::Version;
+
+use crate::context::ConfigStatus;
 
 /// The version a project has released last, and where it was found.
 #[derive(Debug, PartialEq, Eq)]
@@ -35,24 +31,18 @@ pub(crate) enum Source {
     Unreleased,
 }
 
-/// A Keep a Changelog release heading, such as `## [0.2.0] - 2026-11-10`, or `## [Unreleased]`.
-static RELEASE_HEADING: LazyLock<Regex> = LazyLock::new(|| {
-    #[expect(clippy::unwrap_used, reason = "the pattern is a valid constant")]
-    Regex::new(r"(?m)^## \[(?<version>[^\]]+)\]").unwrap()
-});
-
 impl Release {
-    /// The latest release of the project at `path`, whose release tags (`vX.Y.Z`) are `tags`: the first release in its
-    /// `CHANGELOG.md`, or, without one, its highest release tag. A project with neither has released nothing, which
-    /// version 0.0.0 stands for.
-    pub(crate) fn find(path: &Path, tags: &[String]) -> Self {
-        let (heading, source) = match fs::read_to_string(path.join("CHANGELOG.md")) {
-            Ok(changelog) => (latest_in_changelog(&changelog), Source::Changelog),
-            Err(error) if error.kind() == ErrorKind::NotFound => (
+    /// The latest release of a project whose `CHANGELOG.md` is `changelog` and whose release tags (`vX.Y.Z`) are
+    /// `tags`: the first release in its changelog, or, without one, its highest release tag. A project with neither
+    /// has released nothing, which version 0.0.0 stands for.
+    pub(crate) fn find(changelog: &ConfigStatus<String>, tags: &[String]) -> Self {
+        let (heading, source) = match changelog {
+            ConfigStatus::Ok(changelog) => (latest_in_changelog(changelog), Source::Changelog),
+            ConfigStatus::NotFound => (
                 highest_tag(tags).map(|version| version.to_string()),
                 Source::Tag,
             ),
-            Err(error) => return Self::Unreadable(error.to_string()),
+            ConfigStatus::ParseError { error } => return Self::Unreadable(error.clone()),
         };
         let Some(heading) = heading else {
             return Self::Version {
@@ -107,37 +97,79 @@ fn highest_tag(tags: &[String]) -> Option<Version> {
         .max()
 }
 
+/// The text of each second-level heading of the Markdown `changelog`, such as `[Unreleased]` or
+/// `[0.2.0] - 2026-11-10`: each ATX heading `## ...`, indented by at most three spaces, without its closing `#`s,
+/// outside fenced code blocks.
+pub(crate) fn section_headings(changelog: &str) -> impl Iterator<Item = &str> {
+    let mut fence: Option<(char, usize)> = None;
+    changelog.lines().filter_map(move |line| {
+        let trimmed = line.trim_start_matches(' ');
+        if line.len() - trimmed.len() > 3 {
+            return None;
+        }
+        let marker = trimmed.chars().next()?;
+        if marker == '`' || marker == '~' {
+            let rest = trimmed.trim_start_matches(marker);
+            let run = trimmed.len() - rest.len();
+            if run >= 3 {
+                match fence {
+                    None => {
+                        fence = Some((marker, run));
+                        return None;
+                    }
+                    Some((open, length))
+                        if open == marker && run >= length && rest.trim().is_empty() =>
+                    {
+                        fence = None;
+                        return None;
+                    }
+                    Some(_) => {}
+                }
+            }
+        }
+        if fence.is_some() {
+            return None;
+        }
+        let rest = trimmed.strip_prefix("##")?;
+        if !(rest.is_empty() || rest.starts_with([' ', '\t'])) {
+            return None;
+        }
+        let text = rest.trim();
+        let unclosed = text.trim_end_matches('#');
+        Some(
+            if unclosed.len() < text.len()
+                && (unclosed.is_empty() || unclosed.ends_with([' ', '\t']))
+            {
+                unclosed.trim_end()
+            } else {
+                text
+            },
+        )
+    })
+}
+
 /// The first release heading in `changelog` after `[Unreleased]`, such as `0.2.0`, which may not be a version.
 fn latest_in_changelog(changelog: &str) -> Option<String> {
-    RELEASE_HEADING
-        .captures_iter(changelog)
-        .filter_map(|captures| captures.name("version"))
-        .map(|heading| heading.as_str().trim())
-        .find(|heading| !heading.eq_ignore_ascii_case("unreleased"))
+    section_headings(changelog)
+        .filter_map(|heading| heading.strip_prefix('[')?.split_once(']'))
+        .map(|(version, _)| version.trim())
+        .find(|version| !version.is_empty() && !version.eq_ignore_ascii_case("unreleased"))
         .map(str::to_owned)
 }
 
 #[cfg(test)]
 mod tests {
-    use tempfile::TempDir;
-
     use super::*;
 
     const CHANGELOG: &str =
         "# Changelog\n\n## [Unreleased]\n\n## [0.2.0] - 2026-11-10\n\n## [0.1.0] - 2026-01-10\n";
 
-    fn project(changelog: Option<&str>) -> TempDir {
-        let dir = TempDir::new().unwrap();
-        if let Some(changelog) = changelog {
-            fs::write(dir.path().join("CHANGELOG.md"), changelog).unwrap();
-        }
-        dir
-    }
-
     fn release(changelog: Option<&str>, tags: &[&str]) -> Release {
-        let dir = project(changelog);
+        let changelog = changelog.map_or(ConfigStatus::NotFound, |changelog| {
+            ConfigStatus::Ok(changelog.to_owned())
+        });
         let tags: Vec<String> = tags.iter().map(|&tag| tag.to_owned()).collect();
-        Release::find(dir.path(), &tags)
+        Release::find(&changelog, &tags)
     }
 
     #[test]
@@ -182,18 +214,32 @@ mod tests {
 
     #[test]
     fn an_unreadable_changelog_isnt_replaced_by_the_tags() {
-        let dir = TempDir::new().unwrap();
-        fs::write(dir.path().join("CHANGELOG.md"), b"## [0.2.0] - caf\xe9\n").unwrap();
-        let unreadable = Release::find(dir.path(), &["v0.1.0".to_owned()]);
-        assert!(
-            matches!(unreadable, Release::Unreadable(_)),
-            "{unreadable:?}"
+        let unreadable = Release::find(
+            &ConfigStatus::ParseError {
+                error: "Could not read file: invalid UTF-8".to_owned(),
+            },
+            &["v0.1.0".to_owned()],
+        );
+        assert_eq!(
+            unreadable,
+            Release::Unreadable("Could not read file: invalid UTF-8".to_owned())
         );
         assert!(
             unreadable.check(Some("0.1.0")).is_err_and(
                 |error| error.starts_with("CHANGELOG.md, which names the latest release")
             )
         );
+    }
+
+    #[test]
+    fn section_headings_follow_markdown() {
+        let changelog = "# Changelog\n\n```md\n## [9.0.0]\n~~~\n## [8.0.0]\n```\n\n   ## [Unreleased] ##\n\n    ## [7.0.0]\n\
+                         ##[6.0.0]\n### [5.0.0]\n## [0.2.0] - 2026-11-10 #1\n~~~~\n## [4.0.0]\n~~~\n## [3.0.0]\n~~~~\n##\n";
+        assert_eq!(
+            section_headings(changelog).collect::<Vec<_>>(),
+            ["[Unreleased]", "[0.2.0] - 2026-11-10 #1", ""]
+        );
+        assert_eq!(latest_in_changelog(changelog).as_deref(), Some("0.2.0"));
     }
 
     #[test]

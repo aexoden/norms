@@ -12,6 +12,7 @@ fail  licenses-dir-exists  LICENSES/: holds the license texts
 fail  reuse-toml-exists  REUSE.toml: exists
       File not found
 pass  changelog-exists  CHANGELOG.md
+pass  changelog-unreleased  CHANGELOG.md: starts with [Unreleased]
 fail  gitignore-exists  .gitignore
       Not found: .gitignore
 fail  gitattributes-exists  .gitattributes: exists

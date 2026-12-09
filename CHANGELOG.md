@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from the step's script. Output the tests compare, such as `argparse`'s help
   on Python 3.14 or later, then gains escape codes in CI alone. pytest takes
   `--color=yes` instead; vitest has no such option.
+- Warn when `CHANGELOG.md` doesn't start with an `[Unreleased]` section
+  (`changelog-unreleased`), which `STANDARDS.md` has always required, such as
+  in a changelog written only at releases. Projects that deny warnings, as the
+  standards' hook does, fail on it until they add the section, as
+  `STANDARDS.md` now describes.
 
 ### Changed
 
@@ -47,6 +52,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The `Cargo.toml` and `package.json` version checks no longer take a release
+  heading in a fenced code block of `CHANGELOG.md` for the latest release, and
+  no longer miss one indented by up to three spaces or closed with `#`s.
 - Rendering the template over a project that already has a `CHANGELOG.md`
   leaves its changelog as it is, rather than offering to replace it with the
   template's empty one, and `copier update` no longer merges changes to the

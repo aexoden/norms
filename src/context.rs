@@ -132,6 +132,7 @@ pub(crate) struct ProjectContext {
     editorconfig: OnceLock<ConfigStatus<EditorConfig>>,
     gitattributes: OnceLock<ConfigStatus<String>>,
     claude_md: OnceLock<ConfigStatus<String>>,
+    changelog: OnceLock<ConfigStatus<String>>,
     workflows: OnceLock<BTreeMap<String, ConfigStatus<Workflow>>>,
     markdownlint_configs: OnceLock<Vec<PathBuf>>,
     yml_files: OnceLock<Vec<PathBuf>>,
@@ -159,6 +160,7 @@ impl ProjectContext {
             editorconfig: OnceLock::new(),
             gitattributes: OnceLock::new(),
             claude_md: OnceLock::new(),
+            changelog: OnceLock::new(),
             workflows: OnceLock::new(),
             markdownlint_configs: OnceLock::new(),
             yml_files: OnceLock::new(),
@@ -182,7 +184,7 @@ impl ProjectContext {
     /// The project's latest release (cached), whose version its manifests carry. See [`Release::find`].
     pub(crate) fn release(&self) -> &Release {
         self.release
-            .get_or_init(|| Release::find(&self.path, self.release_tags()))
+            .get_or_init(|| Release::find(self.changelog(), self.release_tags()))
     }
 
     /// The search for the project's components (cached).
@@ -344,6 +346,12 @@ impl ProjectContext {
     pub(crate) fn claude_md(&self) -> &ConfigStatus<String> {
         self.claude_md
             .get_or_init(|| read_text_file(&self.path.join("CLAUDE.md")))
+    }
+
+    /// Raw `CHANGELOG.md` content (cached).
+    pub(crate) fn changelog(&self) -> &ConfigStatus<String> {
+        self.changelog
+            .get_or_init(|| read_text_file(&self.path.join("CHANGELOG.md")))
     }
 
     /// Parsed workflow files in `.github/workflows/` (cached), keyed by file name.

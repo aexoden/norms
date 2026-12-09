@@ -11,7 +11,9 @@ fail  licenses-dir-exists  LICENSES/: holds the license texts
       No license texts in LICENSES/
 fail  reuse-toml-exists  REUSE.toml: exists
       File not found
-pass  changelog-exists  CHANGELOG.md (not needed: no published library or release tag)
+pass  changelog-exists  CHANGELOG.md
+warn  changelog-unreleased  CHANGELOG.md: starts with [Unreleased]
+      The first section is [1.0.0] - 2026-01-10, not [Unreleased]: add ## [Unreleased] above it, and fill it from the commits since the latest release, as the standards' Changelog section describes
 warn  claude-md-imports-agents  CLAUDE.md: imports AGENTS.md
       AGENTS.md isn't imported: add @AGENTS.md at the start of a line of its own, outside code
 fail  gitignore-exists  .gitignore
