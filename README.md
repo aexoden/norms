@@ -166,13 +166,16 @@ apply to it.
 Create a project for any combination of Rust, Python and TypeScript:
 
 ```sh
-uvx copier copy --trust gh:aexoden/norms <path>
+uvx copier copy --trust https://github.com/aexoden/norms <path>
 ```
 
 The template asks for the primary language, which lives at the repository root,
 any secondary languages and their subdirectories, and whether the project is an
 application or a library. `--trust` lets it run each language's tool to generate
-the lock files.
+the lock files. Give the template's full URL rather than Copier's `gh:`
+shorthand: Copier records it in `.copier-answers.yml` as `_src_path`, where
+Renovate looks up new template versions, and Renovate can't follow the
+shorthand.
 
 To bring a project up to date with the latest norms release, run this in the
 project:
@@ -197,7 +200,7 @@ Adopt the standards in a few commits, starting from a clean working tree so that
 1. Render the template over the project, answering its questions to match it:
 
    ```sh
-   uvx copier copy --trust gh:aexoden/norms .
+   uvx copier copy --trust https://github.com/aexoden/norms .
    ```
 
    Answer `changelog` no for a project that publishes no releases, since

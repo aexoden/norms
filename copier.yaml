@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Jason Lynch <jason@aexoden.com>
 
 # Copier template for projects following STANDARDS.md.
-# New project: uvx copier copy --trust gh:aexoden/norms <path>
+# New project: uvx copier copy --trust https://github.com/aexoden/norms <path>
 # Update: uvx copier update --trust
 
 _subdirectory: template

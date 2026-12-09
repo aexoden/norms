@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `README.md` and `copier.yaml` give the template as
+  `https://github.com/aexoden/norms` rather than `gh:aexoden/norms`. Copier
+  records the source in `.copier-answers.yml` as `_src_path`, and Renovate,
+  which passes it to Git as it is, can't follow the `gh:` shorthand, so it never
+  proposed template updates. In a project rendered with the shorthand, set
+  `_src_path` in `.copier-answers.yml` to `https://github.com/aexoden/norms`.
+
 ## [0.3.1] - 2026-11-25
 
 norms 0.3.1 follows the zizmor-action 0.9, setup-uv 10.4 and cargo-deny 0.22
