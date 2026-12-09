@@ -18,7 +18,7 @@ permissions: {}
 # comment above each one.
 env:
   # renovate: datasource=pypi depName=prek
-  PREK_VERSION: "0.5.11"
+  PREK_VERSION: "0.6.0"
 
 jobs:
   markdownlint:
@@ -53,7 +53,7 @@ jobs:
           persist-credentials: false
 
       - name: Install prek
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: prek@${{ env.PREK_VERSION }}
 
@@ -106,7 +106,7 @@ jobs:
           persist-credentials: false
 
       - name: Install prek
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: prek@${{ env.PREK_VERSION }}
 
@@ -143,7 +143,7 @@ jobs:
           persist-credentials: false
 
       - name: Install Tombi
-        uses: tombi-toml/setup-tombi@7417bd6e820cf0d4f89d77b48d13ba5d060435bf # v1.11.3
+        uses: tombi-toml/setup-tombi@8db5783a902890d78c51007afcc16036e02c9f76 # v1.11.4
         with:
           enable-cache: false
 
@@ -163,7 +163,7 @@ jobs:
           persist-credentials: false
 
       - name: Run zizmor 🌈
-        uses: zizmorcore/zizmor-action@a818f16177a5395fc11d3c73577caabaa7119391 # v0.9.1
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
           advanced-security: false
           annotations: true
@@ -183,10 +183,10 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           require-checksums: true
-          version: "0.13.9"
+          version: "0.13.13"
 
       - name: Install dependencies
         run: uv sync --locked
@@ -207,10 +207,10 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           require-checksums: true
-          version: "0.13.9"
+          version: "0.13.13"
 
       - name: Install dependencies
         run: uv sync --locked
@@ -231,10 +231,10 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           require-checksums: true
-          version: "0.13.9"
+          version: "0.13.13"
 
       - name: Install dependencies
         run: uv sync --locked
@@ -255,10 +255,10 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           require-checksums: true
-          version: "0.13.9"
+          version: "0.13.13"
 
       - name: Install dependencies
         run: uv sync --locked
@@ -279,10 +279,10 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           require-checksums: true
-          version: "0.13.9"
+          version: "0.13.13"
 
       - name: Install dependencies
         run: uv sync --locked
@@ -303,12 +303,12 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # The jobs share setup-uv's cache, which this one would save without the packages they install.
           enable-cache: false
           require-checksums: true
-          version: "0.13.9"
+          version: "0.13.13"
 
       - name: Check that uv.lock is up to date
         run: uv lock --check
