@@ -54,6 +54,10 @@ once:
 - Package managers refuse releases less than three days old. Don't work around
   it: Renovate proposes updates once they are old enough, and a security fix
   that can't wait follows the standards' Urgent Updates section.
+{%- if 'typescript' in languages %} pnpm dates
+  a Node.js release from the end of its day, so a Renovate update of Node.js
+  shows an artifact error for about a day: leave it until pnpm accepts it.
+{%- endif %}
 
 ## Commits and Documentation
 

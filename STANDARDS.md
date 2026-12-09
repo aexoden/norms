@@ -1001,7 +1001,12 @@ community time to catch compromised or broken releases. It is enforced twice:
    - Cargo: `global-min-publish-age = "3 days"` under `[registry]` in
      `.cargo/config.toml` (enforced from Rust 1.100).
    - uv: `exclude-newer = "3 days"` under `[tool.uv]` in `pyproject.toml`.
-   - pnpm: `minimumReleaseAge: 4320` (minutes) in `pnpm-workspace.yaml`.
+   - pnpm: `minimumReleaseAge: 4320` (minutes) in `pnpm-workspace.yaml`. Since
+     pnpm 12.26, it also covers the Node.js that `devEngines` pins, counting
+     from the end of its release day in UTC, since Node.js publishes only a
+     date. Renovate dates a Node.js release from the start of its day, so its
+     update of Node.js comes about a day before pnpm accepts it, and shows an
+     artifact error from the lock file update until then.
 
 ### Urgent Updates
 
@@ -1026,6 +1031,11 @@ naming the advisory, and remove the exemption once the release is old enough:
   Until the release is old enough, a plain `cargo update` fails on a raised
   requirement, or otherwise downgrades the package again, so hold Renovate's
   lock file maintenance pull request until then.
+
+Renovate's release age holds a Node.js security release like any other update.
+To take one early, raise the version `devEngines` pins and add `node@version` to
+`minimumReleaseAgeExclude`, with a comment naming the release. pnpm drops the
+entry once the lock file moves to a later Node.js.
 
 ## Rust
 

@@ -103,6 +103,12 @@ and this project adheres to
   ignored advisory once every dependent can update to a patched,
   semver-compatible version, so update the crate rather than wait for the
   ignore's `expiry`.
+- `STANDARDS.md` says that since pnpm 12.26, which the template now pins,
+  `minimumReleaseAge` also holds back the Node.js that `devEngines` pins,
+  counting from the end of its release day, so a Renovate update of Node.js
+  shows an artifact error for about a day, which the template's `AGENTS.md`
+  tells agents to wait out. To take a Node.js security release early, add
+  `node@version` to `minimumReleaseAgeExclude`.
 
 ### Fixed
 

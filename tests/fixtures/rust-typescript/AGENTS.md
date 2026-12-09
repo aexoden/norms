@@ -42,7 +42,9 @@ once:
   finding removes the allowance and its open-work item together.
 - Package managers refuse releases less than three days old. Don't work around
   it: Renovate proposes updates once they are old enough, and a security fix
-  that can't wait follows the standards' Urgent Updates section.
+  that can't wait follows the standards' Urgent Updates section. pnpm dates
+  a Node.js release from the end of its day, so a Renovate update of Node.js
+  shows an artifact error for about a day: leave it until pnpm accepts it.
 
 ## Commits and Documentation
 
