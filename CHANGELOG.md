@@ -93,6 +93,11 @@ and this project adheres to
   uv newer than its own release, which the option rejects. Since setup-uv
   releases trail uv's, almost every Renovate update of uv failed CI with it.
   `copier update` removes it.
+- `STANDARDS.md` says that the hooks are configured only in the root
+  `prek.toml`. prek, since 0.6.0, also reads them from `[tool.prek]` in
+  `pyproject.toml` and from `[package.metadata.prek]` or
+  `[workspace.metadata.prek]` in `Cargo.toml`, which it ignores at the root but
+  which make a subdirectory a project with hooks of its own.
 
 ### Fixed
 

@@ -572,6 +572,13 @@ at the repository root.
 
 ### prek Configuration
 
+The hooks are configured in `prek.toml` at the root, and nowhere else. prek also
+reads hooks from a `.pre-commit-config.yaml`, from `[tool.prek]` in
+`pyproject.toml` and from `[package.metadata.prek]` or
+`[workspace.metadata.prek]` in `Cargo.toml`. At the root, `prek.toml` takes
+precedence and the others are ignored; in a subdirectory, any of them, or a
+`prek.toml`, makes it a project of its own, with its own hooks.
+
 ```toml
 minimum_prek_version = "0.4.11"
 default_install_hook_types = ["pre-commit", "commit-msg"]

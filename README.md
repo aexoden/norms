@@ -255,11 +255,12 @@ switch to the new hooks and CI last. Start from a clean working tree, so that
 4. Run the hooks, without installing them yet, and fix what they report,
    `norms-verify` among them, until they pass. First delete what the rendered
    files replace, rather than fixing what the hooks find in it: the old CI
-   workflows, hook configuration such as a `.pre-commit-config.yaml`, in
-   subdirectories too, where prek would run it as a project of its own, and
-   Renovate configuration outside the rendered `renovate.json`, which would
-   otherwise silently lose to it. The hooks see only files Git tracks, so also
-   mark the new files as intended to be added, without staging them:
+   workflows, hook configuration such as a `.pre-commit-config.yaml` or a prek
+   table in `pyproject.toml` or `Cargo.toml`, in subdirectories too, where prek
+   would run it as a project of its own, and Renovate configuration outside the
+   rendered `renovate.json`, which would otherwise silently lose to it. The
+   hooks see only files Git tracks, so also mark the new files as intended to be
+   added, without staging them:
 
    ```sh
    git add --intent-to-add --all
