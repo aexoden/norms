@@ -64,7 +64,9 @@ and this project adheres to
   runs with `--color=yes`. The test jobs don't set `FORCE_COLOR`, since the
   tests would inherit it, and output they compare, such as `argparse`'s help,
   would gain escape codes in CI alone. `STANDARDS.md` now describes this, and
-  `copier update` brings it in.
+  `copier update` brings it in. `STANDARDS.md` also says that Python jobs leave
+  `PYTHONUNBUFFERED` unset, since pytest and mypy flush their own output, and
+  that a step running a long script of the project's own should set it.
 - `STANDARDS.md` says more about writing the changelog: entries are written for
   the project's users, and `[Unreleased]` reads as if written at the release, so
   a later change updates or drops an entry still there rather than adding
@@ -80,7 +82,9 @@ and this project adheres to
   now, with an item to fix it later. The GitHub repository is configured only
   once the switch has passed CI, as the message after rendering the template now
   also says, since the ruleset waits for that CI. The steps also cover old hook
-  managers, Renovate configuration elsewhere, line endings and signing.
+  managers, including the hook scripts that keep running alongside prek's once
+  prek 0.6.1 registers its hooks in Git's configuration, Renovate configuration
+  elsewhere, line endings and signing.
 - `STANDARDS.md` describes temporary allowances, for a finding that needs more
   than a quick fix, such as a newly enabled lint with many hits. An allowance
   covers only those findings, in the narrowest scope the tool offers, says it is
@@ -112,8 +116,8 @@ and this project adheres to
 
 ### Fixed
 
-- The template wraps a `description` longer than 80 characters in the rendered
-  `README.md`, which markdownlint otherwise rejects.
+- A `description` longer than 80 characters no longer leaves the rendered
+  `README.md` failing the Markdown check.
 - The `Cargo.toml` and `package.json` version checks no longer take a release
   heading in a fenced code block of `CHANGELOG.md` for the latest release, and
   no longer miss one indented by up to three spaces or closed with `#`s.
