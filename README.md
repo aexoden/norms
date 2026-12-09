@@ -195,14 +195,18 @@ entries and the README. Add only what the code doesn't show, or shows only after
 a long read, such as an architecture section of what is expensive to piece
 together, and `copier update` merges the template's later changes around it.
 
-The template renders only the repository's files. Configure the GitHub
-repository as [GitHub Repository](STANDARDS.md#github-repository) describes,
-then check it with `norms github .`.
+The template renders only the repository's files. Once the rendered CI has
+passed on a commit, configure the GitHub repository as
+[GitHub Repository](STANDARDS.md#github-repository) describes, since its ruleset
+waits for that CI, then check it with `norms github .`.
 
 ### Adopting norms in an Existing Project
 
-Adopt the standards in a few commits, starting from a clean working tree so that
-`git diff` shows what each step changes:
+Every commit should pass the checks in effect at it, but the rendered hooks and
+CI fail until the project is fixed to pass them. So do the work in the working
+tree first, then commit what the project's current checks already accept, and
+switch to the new hooks and CI last. Start from a clean working tree, so that
+`git diff` shows what each step changes.
 
 1. Render the template over the project, answering its questions to match it:
 
@@ -218,43 +222,130 @@ Adopt the standards in a few commits, starting from a clean working tree so that
    keeping the project's own changes where they still follow the standards.
    Copier generates lock files only where there are none, so where it changed a
    manifest, update the project's lock files (`cargo update --workspace`,
-   `uv lock` or `pnpm install`). Commit the result.
+   `uv lock` or `pnpm install`). The rendered `.gitignore` leaves out editor
+   and operating system files, which belong in each developer's global ignore
+   file (see [Version Control](STANDARDS.md#version-control)), so move such
+   entries of the old one there, and check `git status` for files that are no
+   longer ignored before each `git add --all` below. Don't commit yet.
 
-2. Run the formatters once, and commit what they change on its own. The hooks
-   only check formatting, and the standards' formatters change files that passed
-   the project's old ones: Tombi and prettier-plugin-packagejson reorder
-   dependencies and `package.json` fields, and Prettier reindents JSON. Run
-   those the project has:
+2. Run the formatters once. The hooks only check formatting, and the standards'
+   formatters change files that passed the project's old ones: Tombi and
+   prettier-plugin-packagejson reorder dependencies and `package.json` fields,
+   and Prettier reindents JSON. Run those the project has, with Tombi at the
+   version `prek.toml` pins for its hook, since another may format differently:
 
    ```sh
-   uvx tombi format
+   uvx tombi@<version> format
    cargo fmt --all
    uv run ruff format
    pnpm exec prettier --write .
    ```
 
-3. Bring the changelog up to date, if the project keeps one, and commit it on
-   its own. Without an `[Unreleased]` section, add one above the latest
-   release, and fill it from the commits since the latest release tag, as
+3. Bring the changelog up to date, if the project keeps one. Without an
+   `[Unreleased]` section, add one above the latest release, and fill it from
+   the commits since the latest release tag, as
    [Changelog](STANDARDS.md#changelog) describes: written for the project's
    users, leaving out what was reverted and merging related changes, as if the
    release were being made now. A project that has released without a
    changelog starts one with a section for its latest release, since norms
    checks the manifests' versions against it.
 
-4. Install the hooks, run them, and fix what they report, `norms-verify` among
-   them. Waive a check the project departs from on purpose in `norms.toml`, with
-   a reason (see [Configuration](#configuration)).
+4. Run the hooks, without installing them yet, and fix what they report,
+   `norms-verify` among them, until they pass. First delete what the rendered
+   files replace, rather than fixing what the hooks find in it: the old CI
+   workflows, hook configuration such as a `.pre-commit-config.yaml`, in
+   subdirectories too, where prek would run it as a project of its own, and
+   Renovate configuration outside the rendered `renovate.json`, which would
+   otherwise silently lose to it. The hooks see only files Git tracks, so also
+   mark the new files as intended to be added, without staging them:
 
    ```sh
-   prek install
+   git add --intent-to-add --all
    prek run --all-files
    ```
 
-5. Configure the GitHub repository, as above, and check it with `norms github .`
-   (which needs norms installed with Cargo, and `gh`).
+   Linters' autofixes, such as `ruff check --fix`, `eslint --fix` or
+   `cargo clippy --fix`, take care of many findings. Waive a check the project
+   departs from on purpose in `norms.toml`, with a reason (see
+   [Configuration](#configuration)). A finding that needs more than a quick
+   fix, such as a new lint with many hits, may be allowed for now: in the
+   narrowest scope the tool offers, such as Rust's
+   `#![expect(..., reason = "...")]` at the top of a crate or module, with an
+   item in `TODO.md` or an issue to fix it and remove the allowance.
 
-6. Check the dependencies for security advisories once. The standards check them
+5. Commit the work so that each commit passes the checks in effect at it, and
+   sign each, since the ruleset will require signed commits on `main`.
+   First commit, each on its own, the changes the project's current hooks and
+   CI already accept: fixes that don't need the new configuration, the
+   formatters' changes where they can be told apart from the template's and
+   the current checks accept them, and the changelog. Write their messages as
+   [Commit Messages](STANDARDS.md#commit-messages) describes, since nothing
+   checks them yet. `git stash` refuses files marked as intended to be added,
+   so unmark them with `git reset` first. Stage each change with `git add -p`,
+   or `git add` for a new file, then set the rest aside while running the
+   current checks and committing, so that the current hooks see only what is
+   committed, and don't refuse a commit while their configuration has
+   unstaged changes:
+
+   ```sh
+   git stash push --keep-index --include-untracked
+   # Run the project's current checks, then commit.
+   git stash pop
+   ```
+
+   Run the old formatters before staging, so that the old hooks don't change
+   the staged files and abort the commit, and the stash still applies.
+
+   Then switch, in one commit of everything else: the rendered configuration,
+   hooks and CI, the removal of what they replace, and the fixes and
+   allowances only the new configuration needs, among them the formatters'
+   other changes. Install the hooks first, so that they check the commit and
+   its message. `--force` replaces the project's old hooks of the types prek
+   installs, which it would otherwise keep running alongside its own. Remove
+   old hooks of other types, such as a `pre-push` hook installed by pre-commit,
+   which fails once its configuration is gone
+   (`pre-commit uninstall -t pre-push`). Where a hook manager such as husky set
+   `core.hooksPath`, remove it from the project and unset the setting
+   (`git config --unset core.hooksPath`), or prek installs into its directory.
+   `--renormalize` converts files committed with CRLF line endings, as the
+   rendered `.gitattributes` requires:
+
+   ```sh
+   prek install --force
+   git add --all
+   git add --renormalize .
+   git commit
+   ```
+
+6. Push the commits to `dev`, or to a pull request, whose squash merge lands
+   them as one commit, so that only the `dev` route needs the split of the
+   previous step. CI tests only the last commit of a push, which is why the
+   previous step checks each commit before making it. CI runs jobs the hooks
+   don't, such as the oldest supported versions of a library, so where the
+   switch fails, fix it in the switch commit itself (`git commit --fixup` and
+   `git rebase --autosquash`) and force-push `dev`, rather than adding a fix
+   on top: only the last commit's checks guard the push to `main`.
+
+   Once the switch has passed CI, configure the GitHub repository, as above,
+   replacing any branch protection or ruleset that would refuse the push to
+   `main`, such as one requiring the old CI's checks or a pull request, since
+   `norms github` reads only the rulesets the standards name. Check it with
+   `norms github .` (which needs norms installed with Cargo, and `gh`), then
+   fast-forward `main` (`git push origin dev:main`) or merge the pull request.
+   A `dev` branch made just for this needs the `Development` ruleset, or
+   deleting.
+
+   Install the Renovate app only once the switch is on `main`, so that it
+   finds the rendered `renovate.json`, or where it is already installed, close
+   any onboarding pull request it opened. Other clones clean up their old
+   hooks as above, and open pull requests are rebased onto the new `main`,
+   since the old CI doesn't report `CI success`.
+
+7. Fix each finding allowed for now in its own commit, which removes its
+   allowance and removes or closes its item. A waiver that is no longer needed
+   warns, and so does Rust's `#[expect]` once its lint no longer fires.
+
+8. Check the dependencies for security advisories once. The standards check them
    only in `audit.yaml`, which runs on a schedule and on manual dispatch, from
    the default branch, rather than on each commit. Run its commands locally (see
    [Security Audit](STANDARDS.md#security-audit)), or dispatch it once merged.

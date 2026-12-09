@@ -34,9 +34,12 @@ _tasks:
 
 # The rulesets and settings live in GitHub, which the template can't reach.
 _message_after_copy: |
-  Configure the GitHub repository as STANDARDS.md describes:
+  Once the rendered CI has passed on a commit, configure the GitHub repository
+  as STANDARDS.md describes, since its ruleset waits for that CI:
   https://github.com/aexoden/norms/blob/main/STANDARDS.md#github-repository
   Then `norms github .` checks them, through the GitHub CLI.
+  An existing project adopting norms follows the README's steps for it:
+  https://github.com/aexoden/norms#adopting-norms-in-an-existing-project
 
 ---
 !include versions.yaml

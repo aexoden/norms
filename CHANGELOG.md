@@ -57,6 +57,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   catches up, and the README's steps for adopting norms include that. The
   README standard now says what a README holds: what users need to know about
   the project as it is, not how it works inside or how it got there.
+- The README's steps for adopting norms in an existing project keep every
+  commit passing the checks in effect at it. They fix the project in the
+  working tree first, running the hooks without installing them, then commit
+  what the project's current checks already accept, and switch to the new
+  hooks and CI in a last commit. A finding that needs more than a quick fix may
+  be allowed for now, with an item to fix it later. The GitHub repository is
+  configured only once the switch has passed CI, as the message after
+  rendering the template now also says, since the ruleset waits for that CI.
+  The steps also cover old hook managers, Renovate configuration elsewhere,
+  line endings and signing.
 
 ### Fixed
 
