@@ -34,7 +34,9 @@ once:
 - Fix what a check reports rather than working around it. A deliberate
   departure from the standards is a waiver in `norms.toml`, with its reason.
   Don't add one, or weaken a tool's configuration, just to get a check passing:
-  ask first.
+  ask first. That includes a temporary allowance, for a finding too large to
+  fix at once, which the standards' Temporary Allowances section describes.
+  Fixing the finding removes the allowance and its open-work item together.
 - Package managers refuse releases less than three days old. Don't work around
   it: Renovate proposes updates once they are old enough, and a security fix
   that can't wait follows the standards' Urgent Updates section.

@@ -268,8 +268,9 @@ switch to the new hooks and CI last. Start from a clean working tree, so that
    `cargo clippy --fix`, take care of many findings. Waive a check the project
    departs from on purpose in `norms.toml`, with a reason (see
    [Configuration](#configuration)). A finding that needs more than a quick
-   fix, such as a new lint with many hits, may be allowed for now: in the
-   narrowest scope the tool offers, such as Rust's
+   fix, such as a new lint with many hits, may be allowed for now, as a
+   [temporary allowance](STANDARDS.md#temporary-allowances): in the narrowest
+   scope the tool offers, such as Rust's
    `#![expect(..., reason = "...")]` at the top of a crate or module, with an
    item in `TODO.md` or an issue to fix it and remove the allowance.
 

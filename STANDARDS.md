@@ -13,6 +13,30 @@ A project with good reason to depart from a standard records the exception and
 its reason as a waiver in `norms.toml` (see the
 [README](README.md#configuration)).
 
+## Temporary Allowances
+
+A finding that needs more than a quick fix, such as a newly enabled lint with
+many hits, may be allowed for now, so that the check guards everything else
+meanwhile. A temporary allowance:
+
+- Covers only the findings at hand, in the narrowest scope the tool offers,
+  such as Rust's `#[expect(..., reason = "...")]` on an item, module or crate
+  rather than a lower level in `[lints]`, Ruff's `# noqa` on a line or a
+  `per-file-ignores` entry for the files concerned, ESLint's
+  `eslint-disable` comment with its `-- reason`, or a waiver in `norms.toml`.
+- Says in its reason that it is temporary.
+- Has an item in the project's open work (see [Planning](#planning)), which
+  the commit that fixes the findings and removes the allowance removes or
+  closes.
+
+Where the tool offers a choice, use the form that warns once it is no longer
+needed: Rust's `expect` rather than `allow`, and Ruff's `# noqa`, which RUF100
+reports once unused, rather than `per-file-ignores`, which nothing does. A
+waiver warns once its check passes, and ESLint reports an unused disable
+comment. An `expect` must be fulfilled in every build that checks it, so one
+for findings only in test code goes on that code, or in
+`cfg_attr(test, expect(...))`.
+
 ## Applications and Libraries
 
 Some standards differ between applications and libraries:

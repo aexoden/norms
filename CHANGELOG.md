@@ -67,6 +67,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rendering the template now also says, since the ruleset waits for that CI.
   The steps also cover old hook managers, Renovate configuration elsewhere,
   line endings and signing.
+- `STANDARDS.md` describes temporary allowances, for a finding that needs more
+  than a quick fix, such as a newly enabled lint with many hits. An allowance
+  covers only those findings, in the narrowest scope the tool offers, says it
+  is temporary, and has an item in the project's open work that goes with it.
+  The template's `AGENTS.md` tells agents to ask before adding one, as for a
+  waiver, and to remove it with its item. `copier update` brings that in.
 
 ### Fixed
 
