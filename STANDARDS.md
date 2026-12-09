@@ -109,6 +109,14 @@ a breaking change breaks. A project that supports macOS or Windows names every
 operating system it supports, Linux included, in a Platform Support section,
 which CI tests (see [Operating Systems](#operating-systems)).
 
+The README is written for the project's users, and holds only what they need to
+know: what the project does, and how to install, use, configure and develop it.
+It describes the project as it is now. How the code works inside belongs in code
+comments, or in [agent guidance](#agent-guidance) for those changing it, and how
+the project got here, such as what a feature replaced or why an approach was
+dropped, in the changelog and commit messages. If the only response a user could
+have to a sentence is "huh" or "that's nice", it doesn't belong.
+
 ### Security Policy
 
 Every project has a `SECURITY.md` at the repository root (not only in `.github/`
@@ -134,12 +142,33 @@ project deployed straight from `main` needs no changelog.
 
 - An `[Unreleased]` section at the top collects notable changes as they land,
   so that anyone who comes across the repository long after a release can see
-  what has changed since.
-- The changelog is written for its readers, not as a list of commits: a change
-  reverted before the release isn't mentioned, and several changes that together
-  make one difference are one entry.
+  what has changed since. A change that the project's users would notice gets
+  its entry in the commit that makes it, under the type of change it is
+  (`Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` or `Security`).
+- The changelog is written for its readers, not as a list of commits. An entry
+  says what changed for the project's users, and what they need to do about it,
+  rather than how the code changed or repeating a commit's subject. Changes
+  users wouldn't notice, such as refactoring or the project's own tests and CI,
+  have none.
+- `[Unreleased]` reads as if it were written all at once at the release: a
+  change reverted before the release isn't mentioned, and several changes that
+  together make one difference are one entry. So a change that alters or reverts
+  something still under `[Unreleased]` updates or drops that entry rather than
+  adding another. A released version's entries stay as they are, and a later
+  change to what they describe gets an entry of its own.
 - An entry for a breaking change starts with `**Breaking:**`, under the type of
   change it is, and says briefly how to upgrade.
+
+A changelog without an `[Unreleased]` section, such as one that stopped at its
+last release or was kept only at releases, catches up in a single commit. Add an
+empty `[Unreleased]` above the latest release, with its link definition, read
+the commits since the latest release tag (`git log vX.Y.Z..HEAD`), and write the
+entries they amount to, following the rules above, as if the release were being
+made now. Releases tagged since the changelog's latest section get sections of
+their own first, written the same way. A project that has released without a
+changelog starts one with a section for its latest release, whose version the
+manifests carry, below `[Unreleased]`. A project without a release yet needs
+only the empty section, linked to the commits on `main`.
 
 To release:
 

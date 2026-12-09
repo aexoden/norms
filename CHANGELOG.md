@@ -37,6 +37,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The test jobs don't set `FORCE_COLOR`, since the tests would inherit it, and
   output they compare, such as `argparse`'s help, would gain escape codes in CI
   alone. `STANDARDS.md` now describes this, and `copier update` brings it in.
+- `STANDARDS.md` says more about writing the changelog: entries are written for
+  the project's users, and `[Unreleased]` reads as if written at the release, so
+  a later change updates or drops an entry still there rather than adding
+  another. It also says how a changelog without an `[Unreleased]` section
+  catches up, and the README's steps for adopting norms include that. The
+  README standard now says what a README holds: what users need to know about
+  the project as it is, not how it works inside or how it got there.
 
 ### Fixed
 

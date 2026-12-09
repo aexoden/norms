@@ -224,7 +224,16 @@ Adopt the standards in a few commits, starting from a clean working tree so that
    pnpm exec prettier --write .
    ```
 
-3. Install the hooks, run them, and fix what they report, `norms-verify` among
+3. Bring the changelog up to date, if the project keeps one, and commit it on
+   its own. Without an `[Unreleased]` section, add one above the latest
+   release, and fill it from the commits since the latest release tag, as
+   [Changelog](STANDARDS.md#changelog) describes: written for the project's
+   users, leaving out what was reverted and merging related changes, as if the
+   release were being made now. A project that has released without a
+   changelog starts one with a section for its latest release, since norms
+   checks the manifests' versions against it.
+
+4. Install the hooks, run them, and fix what they report, `norms-verify` among
    them. Waive a check the project departs from on purpose in `norms.toml`, with
    a reason (see [Configuration](#configuration)).
 
@@ -233,10 +242,10 @@ Adopt the standards in a few commits, starting from a clean working tree so that
    prek run --all-files
    ```
 
-4. Configure the GitHub repository, as above, and check it with `norms github .`
+5. Configure the GitHub repository, as above, and check it with `norms github .`
    (which needs norms installed with Cargo, and `gh`).
 
-5. Check the dependencies for security advisories once. The standards check them
+6. Check the dependencies for security advisories once. The standards check them
    only in `audit.yaml`, which runs on a schedule and on manual dispatch, from
    the default branch, rather than on each commit. Run its commands locally (see
    [Security Audit](STANDARDS.md#security-audit)), or dispatch it once merged.
