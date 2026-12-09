@@ -173,5 +173,6 @@ pass  typescript-ci-lint  TypeScript CI: lint check (--max-warnings 0)
 pass  typescript-ci-format  TypeScript CI: format check
 pass  typescript-ci-tsc  TypeScript CI: type check (tsc -b)
 pass  typescript-ci-test  TypeScript CI: tests (with coverage)
+pass  typescript-ci-vitest-color  TypeScript CI: vitest runs without FORCE_COLOR
 pass  typescript-ci-vite-build  TypeScript CI: Vite build
 pass  typescript-audit-pnpm  TypeScript audit: pnpm audit

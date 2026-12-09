@@ -110,6 +110,7 @@ re-renders them, as `AGENTS.md` describes.
     that, like another job, sets `continue-on-error`;
   - a `norms-verify` job running the hook from a shallow checkout, and no
     step running the `commit-msg` hooks;
+  - a `pytest` job setting `FORCE_COLOR`, which the tests would inherit;
   - an unscheduled `audit.yaml` that runs `uv audit` without `--locked`, but
     not cargo-deny's advisories check;
   - a `release.yaml` job that only checks formatting but leaves

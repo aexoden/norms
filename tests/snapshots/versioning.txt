@@ -184,5 +184,6 @@ fail  python-ci-ruff-check  Python CI: lint check (without --fix)
 fail  python-ci-mypy  Python CI: type check
 fail  python-ci-basedpyright  Python CI: basedpyright type check
 pass  python-ci-pytest  Python CI: tests (with coverage)
+pass  python-ci-pytest-color  Python CI: pytest runs without FORCE_COLOR
 warn  python-ci-uv-cache  Python CI: jobs that install nothing set enable-cache: false
       These jobs install nothing, but setup-uv caches them: ci.yaml: uv-lock

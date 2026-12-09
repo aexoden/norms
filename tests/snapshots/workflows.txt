@@ -104,7 +104,7 @@ pass  ci-gate-name  CI: the gate is named CI success
 fail  ci-gate-always  CI: the gate runs whatever the other jobs' results
       ci-success doesn't set if: always(), so it's skipped when a job fails, which passes a required check
 fail  ci-gate-needs  CI: the gate needs every other job
-      ci-success doesn't need norms-verify, zizmor-action
+      ci-success doesn't need norms-verify, pytest, zizmor-action
 fail  ci-gate-results  CI: the gate fails unless every job succeeded
       No step of ci-success exits with an error when a job's result is cancelled or skipped, as one with if: contains(needs.*.result, '<result>') does
 pass  components-search  Components: every directory searched
@@ -172,8 +172,10 @@ fail  python-ci-ruff-check  Python CI: lint check (without --fix)
       No step runs ruff check
 fail  python-ci-mypy  Python CI: type check
 fail  python-ci-basedpyright  Python CI: basedpyright type check
-fail  python-ci-pytest  Python CI: tests (with coverage)
-      No step runs pytest
+warn  python-ci-pytest  Python CI: tests (with coverage)
+      No step runs pytest with --cov
+warn  python-ci-pytest-color  Python CI: pytest runs without FORCE_COLOR
+      Jobs that run pytest with FORCE_COLOR, which the tests inherit, so output they compare, such as argparse's help, gains escape codes in CI alone (pytest --color=yes colors its own): pytest
 warn  python-audit-uv  Python audit: uv audit --locked
       uv audit runs without --locked, so a stale uv.lock is relocked rather than failing
 pass  python-ci-uv-cache  Python CI: jobs that install nothing set enable-cache: false

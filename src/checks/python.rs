@@ -859,6 +859,27 @@ pub(crate) fn check_ci(ctx: &ProjectContext, report: &mut Report) {
         "Python CI: tests (with coverage)",
         pytest_in_ci(workflow),
     );
+    report.should(
+        "python-ci-pytest-color",
+        "Python CI: pytest runs without FORCE_COLOR",
+        pytest_without_force_color(workflow),
+    );
+}
+
+/// Check that no job runs pytest with `FORCE_COLOR` set to a value that forces color: any but an empty one, as Python
+/// and Rich read it. The tests inherit it, so output they compare, such as `argparse`'s help on Python 3.14 or later,
+/// gains escape codes in CI alone. pytest's own `--color=yes` colors its output without them.
+fn pytest_without_force_color(workflow: &Workflow) -> Result<(), String> {
+    let jobs = workflow.jobs_running_with("FORCE_COLOR", |value| !value.is_empty(), "pytest");
+    if jobs.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "Jobs that run pytest with FORCE_COLOR, which the tests inherit, so output they compare, such as \
+             argparse's help, gains escape codes in CI alone (pytest --color=yes colors its own): {}",
+            jobs.join(", ")
+        ))
+    }
 }
 
 /// Whether a command's words run `ruff format`, and if so how: with `--check`, which fails on unformatted files instead
@@ -1647,6 +1668,38 @@ jobs:
             message(&[".pytest.ini", "pytest.ini", ".pytest.toml"]),
             Some("pytest uses .pytest.toml, which takes the place of [tool.pytest] in pyproject.toml".to_owned())
         );
+    }
+
+    #[test]
+    fn pytest_runs_without_force_color() {
+        let check = |env: &str, run: &str| {
+            let yaml = format!(
+                "jobs:\n  pytest:\n    {env}steps:\n      - run: {run}\n  ruff:\n    env: {{FORCE_COLOR: '1'}}\n    \
+                 steps:\n      - run: uv run ruff check\n"
+            );
+            pytest_without_force_color(&serde_saphyr::from_str(&yaml).expect("workflow parses"))
+        };
+        assert_eq!(check("", "uv run pytest --cov --color=yes"), Ok(()));
+        // Python forces color for any value but an empty one, 0 included.
+        assert_eq!(
+            check("env: {FORCE_COLOR: ''}\n    ", "uv run pytest"),
+            Ok(())
+        );
+        for (env, run) in [
+            ("env: {FORCE_COLOR: '1'}\n    ", "uv run pytest"),
+            ("env: {FORCE_COLOR: '0'}\n    ", "python -m pytest"),
+            ("", "FORCE_COLOR=1 uv run pytest"),
+        ] {
+            assert_eq!(
+                check(env, run),
+                Err(
+                    "Jobs that run pytest with FORCE_COLOR, which the tests inherit, so output they compare, such \
+                     as argparse's help, gains escape codes in CI alone (pytest --color=yes colors its own): pytest"
+                        .to_owned()
+                ),
+                "{env}{run}"
+            );
+        }
     }
 
     #[test]

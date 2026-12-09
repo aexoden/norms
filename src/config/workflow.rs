@@ -382,6 +382,88 @@ impl Workflow {
             .and_then(value_text)
     }
 
+    /// The IDs of the jobs with a command, among their steps' scripts, that runs `program`, as [`program_index`] finds
+    /// it, with the environment variable `name` set to a value for which `sets` holds. The command sees what the words
+    /// before the program make of the variable, as [`prefix_value`] reads them, or else the variable as the step's
+    /// earlier commands leave it: from the step's `env`, or else what an earlier step of the job wrote to
+    /// `$GITHUB_ENV`, or else the job's or workflow's `env`, then assigned (`name=...`), exported (`export name=...` or
+    /// `export name`) or removed (`unset name`). A value from an expansion, such as `$COLOR` or an expression, can't be
+    /// read, so it sets nothing.
+    pub(crate) fn jobs_running_with(
+        &self,
+        name: &str,
+        sets: impl Fn(&str) -> bool,
+        program: &str,
+    ) -> Vec<&str> {
+        let mut jobs = Vec::new();
+        for (id, job) in &self.jobs {
+            let mut found = false;
+            let mut github_env: Option<String> = None;
+            for step in &job.steps {
+                let step_env = step
+                    .env
+                    .as_ref()
+                    .and_then(Value::as_object)
+                    .and_then(|env| env.get(name))
+                    .and_then(value_text)
+                    .map(Cow::into_owned);
+                let mut value = step_env
+                    .or_else(|| github_env.clone())
+                    .or_else(|| self.env(job, step, name).map(Cow::into_owned));
+                let mut exported = value.is_some();
+                for line in step.run_lines() {
+                    for words in commands(&line).iter().map(Command::words) {
+                        if words.iter().any(|word| word.contains("GITHUB_ENV")) {
+                            if let Some(written) =
+                                words.iter().find_map(|word| assigned(word, name))
+                            {
+                                github_env = Some(written.to_owned());
+                            }
+                            continue;
+                        }
+                        match words.as_slice() {
+                            [word] if assigned(word, name).is_some() => {
+                                value = assigned(word, name).map(str::to_owned);
+                            }
+                            ["export", args @ ..] => {
+                                for arg in args {
+                                    if let Some(assignment) = assigned(arg, name) {
+                                        value = Some(assignment.to_owned());
+                                        exported = true;
+                                    } else if *arg == name {
+                                        exported = true;
+                                    }
+                                }
+                            }
+                            ["unset", args @ ..] if args.contains(&name) => {
+                                value = None;
+                                exported = false;
+                            }
+                            _ => {
+                                let Some(index) = program_index(&words, program) else {
+                                    continue;
+                                };
+                                let seen = match prefix_value(
+                                    words.get(..index).unwrap_or_default(),
+                                    name,
+                                ) {
+                                    PrefixValue::Inherited => value.as_deref().filter(|_| exported),
+                                    PrefixValue::Removed => None,
+                                    PrefixValue::Assigned(assignment) => Some(assignment),
+                                };
+                                found |= seen.is_some_and(|seen| !seen.contains('$') && sets(seen));
+                            }
+                        }
+                    }
+                }
+            }
+            if found {
+                jobs.push(id.as_str());
+            }
+        }
+        jobs
+    }
+
     /// Whether the script of `step` of `job` runs at the root of the repository: neither the step nor the job's or
     /// workflow's `defaults.run` sets a `working-directory` other than `.`.
     pub(crate) fn runs_at_root(&self, job: &WorkflowJob, step: &WorkflowStep) -> bool {
@@ -893,6 +975,152 @@ fn split_operators(line: &str) -> (Vec<&str>, Option<&str>) {
         commands.push(rest);
         (commands, None)
     }
+}
+
+/// The value a word of a shell command assigns the variable `name`, if it assigns it (`name=value`).
+fn assigned<'w>(word: &'w str, name: &str) -> Option<&'w str> {
+    word.strip_prefix(name)?.strip_prefix('=')
+}
+
+/// What a command's leading words make of a variable for the program they run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PrefixValue<'w> {
+    /// They leave it as the shell has it.
+    Inherited,
+    /// They remove it, with `env -u name`, or `env -i`, which clears the whole environment.
+    Removed,
+    /// They assign it this value.
+    Assigned(&'w str),
+}
+
+/// What the words before a command's program, its assignments and any `env` with its options, make of the variable
+/// `name` for the program. Assignments count at the start of the command and after an `env`, as in
+/// `uv run env NAME=1 pytest`.
+fn prefix_value<'w>(words: &[&'w str], name: &str) -> PrefixValue<'w> {
+    let mut result = PrefixValue::Inherited;
+    let mut assigning = true;
+    let mut in_env = false;
+    let mut words = words.iter();
+    while let Some(&word) = words.next() {
+        if program_name(word) == "env" {
+            assigning = true;
+            in_env = true;
+        } else if assigning && is_assignment(word) {
+            if let Some(value) = assigned(word, name) {
+                result = PrefixValue::Assigned(value);
+            }
+        } else if in_env && matches!(word, "-i" | "--ignore-environment" | "-") {
+            result = PrefixValue::Removed;
+        } else if in_env && matches!(word, "-u" | "--unset") {
+            if words.next() == Some(&name) {
+                result = PrefixValue::Removed;
+            }
+        } else if in_env
+            && (word.strip_prefix("-u") == Some(name)
+                || word.strip_prefix("--unset=") == Some(name))
+        {
+            result = PrefixValue::Removed;
+        } else {
+            assigning = false;
+            in_env = false;
+        }
+    }
+    result
+}
+
+/// The options of the launchers [`program_index`] follows that take a value as the next word, such as `uv run`'s
+/// `--with` or `pnpm`'s `--dir`, so that the value isn't taken for the program.
+const LAUNCHER_OPTIONS_WITH_VALUES: [&str; 24] = [
+    "--cache-dir",
+    "--chdir",
+    "--color",
+    "--config-file",
+    "--default-index",
+    "--dir",
+    "--directory",
+    "--env-file",
+    "--extra",
+    "--filter",
+    "--from",
+    "--group",
+    "--index",
+    "--only-group",
+    "--package",
+    "--project",
+    "--python",
+    "--unset",
+    "--with",
+    "--with-editable",
+    "--with-requirements",
+    "-C",
+    "-F",
+    "-u",
+];
+
+/// The index of the word that runs `program`, as [`is_program`] names it, in a command's words: the first word after
+/// any assignments, or the word a launcher before it runs. It follows `env`, `uv run`, `uv tool run`, `uvx`, `pnpm`
+/// (with or without `exec` or `dlx`), `npx` and `python -m`, skipping their options. A program named anywhere else,
+/// such as `pytest` in `uv pip install pytest` or `uv run --with pytest mypy`, isn't run.
+pub(crate) fn program_index(words: &[&str], program: &str) -> Option<usize> {
+    let mut index = words.iter().take_while(|word| is_assignment(word)).count();
+    loop {
+        let word = *words.get(index)?;
+        if is_program(word, program) {
+            return Some(index);
+        }
+        let name = program_name(word);
+        index += 1;
+        match name {
+            "env" => loop {
+                skip_options(words, &mut index);
+                if !words.get(index).is_some_and(|next| is_assignment(next)) {
+                    break;
+                }
+                index += 1;
+            },
+            "uvx" | "npx" | "pnpx" => skip_options(words, &mut index),
+            "uv" => {
+                skip_options(words, &mut index);
+                match (words.get(index).copied(), words.get(index + 1).copied()) {
+                    (Some("run"), _) => index += 1,
+                    (Some("tool"), Some("run")) => index += 2,
+                    _ => return None,
+                }
+                skip_options(words, &mut index);
+            }
+            "pnpm" => {
+                skip_options(words, &mut index);
+                if matches!(words.get(index).copied(), Some("exec" | "dlx")) {
+                    index += 1;
+                    skip_options(words, &mut index);
+                }
+            }
+            _ if name.starts_with("python") && words.get(index) == Some(&"-m") => index += 1,
+            _ => return None,
+        }
+    }
+}
+
+/// Advance `index` past the options at it in a command's words, and the value that follows each option in
+/// [`LAUNCHER_OPTIONS_WITH_VALUES`].
+fn skip_options(words: &[&str], index: &mut usize) {
+    while let Some(option) = words.get(*index).filter(|word| word.starts_with('-')) {
+        *index += if LAUNCHER_OPTIONS_WITH_VALUES.contains(option) {
+            2
+        } else {
+            1
+        };
+    }
+}
+
+/// Whether a word of a shell command assigns a variable for the command it precedes, as `PREK_SKIP=clippy` does.
+pub(crate) fn is_assignment(word: &str) -> bool {
+    word.split_once('=').is_some_and(|(name, _)| {
+        name.chars()
+            .next()
+            .is_some_and(|first| first.is_ascii_alphabetic() || first == '_')
+            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    })
 }
 
 /// The program a word of a command runs: the word itself, or the last part of a path to it.
@@ -1748,5 +1976,135 @@ jobs:
             ))
         );
         assert_eq!(check("lint ."), Err(Issue::fail("No step runs fmt")));
+    }
+
+    #[test]
+    fn finds_jobs_running_with_a_variable() {
+        const NONE: [&str; 0] = [];
+        let jobs = |yaml: &str| {
+            let workflow: Workflow = serde_saphyr::from_str(yaml).expect("workflow parses");
+            workflow
+                .jobs_running_with("COLOR", |value| value != "0", "test")
+                .into_iter()
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        };
+        let step = |env: &str, run: &str| {
+            format!(
+                "{env}jobs:\n  a:\n    steps:\n      - run: {run:?}\n  b:\n    steps:\n      - run: other\n"
+            )
+        };
+
+        // From the workflow's, job's or step's env, the step's own coming first.
+        assert_eq!(jobs(&step("env: {COLOR: '1'}\n", "test")), ["a"]);
+        assert_eq!(jobs(&step("env: {COLOR: '0'}\n", "test")), NONE);
+        assert_eq!(jobs(&step("", "test")), NONE);
+        assert_eq!(
+            jobs("jobs:\n  a:\n    env: {COLOR: 1}\n    steps:\n      - run: test\n"),
+            ["a"]
+        );
+        assert_eq!(
+            jobs(
+                "jobs:\n  a:\n    env: {COLOR: 1}\n    steps:\n      - run: test\n        env: {COLOR: 0}\n"
+            ),
+            NONE
+        );
+        // An expression can't be read.
+        assert_eq!(
+            jobs(&step("env: {COLOR: '${{ vars.COLOR }}'}\n", "test")),
+            NONE
+        );
+        assert_eq!(
+            jobs(&step("env: ${{ fromJSON(vars.ENV) }}\n", "test")),
+            NONE
+        );
+
+        // From the command's own prefix, after env or other assignments, over the env.
+        assert_eq!(jobs(&step("", "COLOR=1 test")), ["a"]);
+        assert_eq!(jobs(&step("", "env X=1 COLOR=1 test")), ["a"]);
+        assert_eq!(jobs(&step("env: {COLOR: '1'}\n", "COLOR=0 test")), NONE);
+        assert_eq!(jobs(&step("", "run COLOR=1 test")), NONE);
+
+        // As earlier commands of the step leave it.
+        assert_eq!(jobs(&step("", "export COLOR=1\ntest")), ["a"]);
+        assert_eq!(jobs(&step("", "COLOR=1\ntest")), NONE);
+        assert_eq!(jobs(&step("env: {COLOR: '0'}\n", "COLOR=1; test")), ["a"]);
+        assert_eq!(
+            jobs(&step("env: {COLOR: '1'}\n", "unset COLOR && test")),
+            NONE
+        );
+        assert_eq!(jobs(&step("", "test\nexport COLOR=1")), NONE);
+        assert_eq!(jobs(&step("", "COLOR=1; export COLOR; test")), ["a"]);
+        assert_eq!(jobs(&step("", "export A=1 COLOR=1\ntest")), ["a"]);
+        assert_eq!(
+            jobs(&step("env: {COLOR: '1'}\n", "unset -v COLOR; test")),
+            NONE
+        );
+
+        // Removed for the command alone by env's options.
+        for run in [
+            "env -u COLOR test",
+            "env --unset=COLOR test",
+            "env -uCOLOR test",
+            "env -i PATH=/bin test",
+        ] {
+            assert_eq!(jobs(&step("env: {COLOR: '1'}\n", run)), NONE, "{run}");
+        }
+        assert_eq!(
+            jobs(&step("env: {COLOR: '1'}\n", "env -u OTHER test")),
+            ["a"]
+        );
+        assert_eq!(jobs(&step("", "env -i COLOR=1 test")), ["a"]);
+        assert_eq!(jobs(&step("", "uv run env COLOR=1 test")), ["a"]);
+        // Only where the program runs, not where a command merely names it.
+        assert_eq!(jobs(&step("", "COLOR=1 uv pip install test")), NONE);
+
+        // From $GITHUB_ENV, which an earlier step wrote, below the step's own env.
+        let written = "jobs:\n  a:\n    steps:\n      - run: echo \"COLOR=1\" >> \"$GITHUB_ENV\"\n      - run: test\n";
+        assert_eq!(jobs(written), ["a"]);
+        assert_eq!(
+            jobs(&written.replace("- run: test\n", "- run: test\n        env: {COLOR: 0}\n")),
+            NONE
+        );
+
+        // An expansion can't be read.
+        assert_eq!(jobs(&step("", "COLOR=$OTHER test")), NONE);
+    }
+
+    #[test]
+    fn finds_the_program_a_command_runs() {
+        let index = |line: &str, program: &str| {
+            program_index(&line.split_whitespace().collect::<Vec<_>>(), program)
+        };
+        for (line, expected) in [
+            ("pytest -q", Some(0)),
+            ("A=1 B=2 .venv/bin/pytest", Some(2)),
+            ("uv run pytest --cov", Some(2)),
+            ("uv --directory py run --locked pytest", Some(5)),
+            ("uv run --with pytest-cov pytest", Some(4)),
+            ("uv run env FORCE_COLOR=1 pytest", Some(4)),
+            ("env -u X A=1 pytest", Some(4)),
+            ("uvx pytest@9.0", Some(1)),
+            ("uv tool run --from pytest pytest", Some(5)),
+            ("python -m pytest", Some(2)),
+            ("uv run python3 -m pytest", Some(4)),
+            ("uv pip install pytest", None),
+            ("uv run --with pytest mypy", None),
+            ("uv add --dev pytest", None),
+            ("echo pytest", None),
+            ("python pytest.py", None),
+        ] {
+            assert_eq!(index(line, "pytest"), expected, "{line}");
+        }
+        for (line, expected) in [
+            ("pnpm exec vitest run", Some(2)),
+            ("pnpm --dir web exec vitest run", Some(4)),
+            ("pnpm vitest run", Some(1)),
+            ("npx vitest", Some(1)),
+            ("pnpm add -D vitest", None),
+            ("pnpm install vitest", None),
+        ] {
+            assert_eq!(index(line, "vitest"), expected, "{line}");
+        }
     }
 }

@@ -147,6 +147,7 @@ pass  python-ci-mypy  Python CI: type check
 fail  python-ci-basedpyright  Python CI: basedpyright type check
 warn  python-ci-pytest  Python CI: tests (with coverage)
       No step runs pytest with --cov
+pass  python-ci-pytest-color  Python CI: pytest runs without FORCE_COLOR
 pass  python-ci-uv-cache  Python CI: jobs that install nothing set enable-cache: false
 pass  package-json-exists  [.] package.json: exists
 pass  package-json-valid  [.] package.json: valid
@@ -211,4 +212,5 @@ fail  typescript-ci-tsc  TypeScript CI: type check (tsc -b)
       No step runs tsc
 fail  typescript-ci-test  TypeScript CI: tests (with coverage)
       No step runs vitest
+pass  typescript-ci-vitest-color  TypeScript CI: vitest runs without FORCE_COLOR
 fail  typescript-ci-vite-build  TypeScript CI: Vite build

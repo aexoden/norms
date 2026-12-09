@@ -1018,6 +1018,11 @@ pub(crate) fn check_ci(ctx: &ProjectContext, report: &mut Report) {
         "TypeScript CI: tests (with coverage)",
         vitest_in_ci(workflow),
     );
+    report.should(
+        "typescript-ci-vitest-color",
+        "TypeScript CI: vitest runs without FORCE_COLOR",
+        vitest_without_force_color(workflow),
+    );
 
     // Build
     report.must(
@@ -1157,6 +1162,27 @@ fn vitest_hooks(config: &PrekConfig) -> Result<(), Issue> {
     issues.sort_by(|a, b| a.message.cmp(&b.message));
     issues.dedup();
     Issue::combine(issues)
+}
+
+/// Check that no job runs vitest with `FORCE_COLOR` set to a value that forces color: any but `0` or `false`. Between
+/// them, the libraries tests color with read every other value so: Node's own `util` takes `''`, `1`, `true`, `2` and
+/// `3`, chalk any number, and picocolors any value. The tests inherit it, so output they compare, such as
+/// `util.styleText()`'s, gains escape codes in CI alone. vitest has no option of its own to color its output instead.
+fn vitest_without_force_color(workflow: &Workflow) -> Result<(), String> {
+    let jobs = workflow.jobs_running_with(
+        "FORCE_COLOR",
+        |value| !matches!(value, "0" | "false"),
+        "vitest",
+    );
+    if jobs.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "Jobs that run vitest with FORCE_COLOR, which the tests inherit, so output they compare, such as \
+             util.styleText()'s, gains escape codes in CI alone: {}",
+            jobs.join(", ")
+        ))
+    }
 }
 
 /// Check that some step runs `vitest` with `--coverage`. A step running the `test` script doesn't count, since the flag
@@ -1814,6 +1840,44 @@ mod tests {
             "echo prettier-check",
         ] {
             assert_eq!(checks(line), None, "{line}");
+        }
+    }
+
+    #[test]
+    fn vitest_runs_without_force_color() {
+        let check = |env: &str, run: &str| {
+            let yaml = format!(
+                "jobs:\n  vitest:\n    {env}steps:\n      - run: {run}\n  eslint:\n    env: {{FORCE_COLOR: '1'}}\n    \
+                 steps:\n      - run: pnpm exec eslint .\n"
+            );
+            vitest_without_force_color(&serde_saphyr::from_str(&yaml).expect("workflow parses"))
+        };
+        assert_eq!(check("", "pnpm exec vitest run --coverage"), Ok(()));
+        // Some library the tests use forces color for any value but 0 or false, an empty one included.
+        for value in ["0", "false"] {
+            assert_eq!(
+                check(
+                    &format!("env: {{FORCE_COLOR: '{value}'}}\n    "),
+                    "pnpm exec vitest run"
+                ),
+                Ok(())
+            );
+        }
+        for (env, run) in [
+            ("env: {FORCE_COLOR: '1'}\n    ", "pnpm exec vitest run"),
+            (
+                "env: {FORCE_COLOR: ''}\n    ",
+                "pnpm --dir web exec vitest run",
+            ),
+            ("", "FORCE_COLOR=3 pnpm exec vitest run"),
+        ] {
+            assert_eq!(
+                check(env, run),
+                Err("Jobs that run vitest with FORCE_COLOR, which the tests inherit, so output they compare, such \
+                     as util.styleText()'s, gains escape codes in CI alone: vitest"
+                    .to_owned()),
+                "{env}{run}"
+            );
         }
     }
 

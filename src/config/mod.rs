@@ -53,5 +53,5 @@ pub(crate) use rust_toolchain::RustToolchain;
 pub(crate) use tsconfig::{TsCompilerOptions, TsConfig};
 pub(crate) use workflow::{
     Command, FormatterRun, GATE_JOB, GATE_NAME, Workflow, WorkflowJob, WorkflowStep, commands,
-    is_program, program_args, program_name, runs_program,
+    is_assignment, is_program, program_args, program_name, runs_program,
 };

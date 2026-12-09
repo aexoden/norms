@@ -14,7 +14,7 @@ use serde_json::Value;
 use super::prek::tombi_format_run;
 use crate::config::{
     Command, FormatterRun, GATE_JOB, GATE_NAME, PrekConfig, Workflow, WorkflowJob, WorkflowStep,
-    commands, is_program, program_args, program_name,
+    commands, is_assignment, is_program, program_args, program_name,
 };
 use crate::context::{AUDIT_WORKFLOW, CI_WORKFLOW, ConfigStatus, ProjectContext};
 use crate::report::{Issue, Outcome, Report, file_exists};
@@ -110,16 +110,6 @@ fn installs_pinned_prek(job: &WorkflowJob) -> bool {
 fn is_prek_command(word: &str) -> bool {
     let name = program_name(word);
     name == "prek" || name.starts_with("prek@")
-}
-
-/// Whether a word of a shell command assigns a variable for the command it precedes, as `PREK_SKIP=clippy` does.
-fn is_assignment(word: &str) -> bool {
-    word.split_once('=').is_some_and(|(name, _)| {
-        name.chars()
-            .next()
-            .is_some_and(|first| first.is_ascii_alphabetic() || first == '_')
-            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
-    })
 }
 
 /// Whether `workflow` runs every prek hook it doesn't skip: a script runs `prek run` for every hook of the `pre-commit`

@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   shorthand (`copier-answers-src-path`), as `STANDARDS.md` now forbids, since
   Renovate can't look up template updates with it. The warning names the full
   URL to use instead.
+- Warn when `FORCE_COLOR` reaches the tests that a CI step runs with pytest
+  (`python-ci-pytest-color`) or vitest (`typescript-ci-vitest-color`) itself,
+  rather than through a script such as `pnpm test`. The value comes from the
+  workflow's, job's or step's `env`, from an earlier step's `$GITHUB_ENV`, or
+  from the step's script. Output the tests compare, such as `argparse`'s help
+  on Python 3.14 or later, then gains escape codes in CI alone. pytest takes
+  `--color=yes` instead; vitest has no such option.
 
 ### Changed
 
