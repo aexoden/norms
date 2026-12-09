@@ -23,10 +23,10 @@ elsewhere; each entry says what it waits on and what to do once it lands.
   `-a`. Once it finds `.copier-answers.yaml` on its own
   ([copier-org/copier#2196](https://github.com/copier-org/copier/pull/2196)),
   change `_answers_file` in `copier.yaml`, and rename the file wherever norms
-  names it (`git grep -F .copier-answers.yml`), including its exemption from
-  the `yaml-extension` check and from `STANDARDS.md`. Raise
-  `_min_copier_version` to that release, and tell projects already rendered to
-  rename their answers file, since `yaml-extension` would then warn on it.
+  names it (`git grep -F .copier-answers.yml`), including its exemption from the
+  `yaml-extension` check and from `STANDARDS.md`. Raise `_min_copier_version` to
+  that release, and tell projects already rendered to rename their answers file,
+  since `yaml-extension` would then warn on it.
 - **Allow auto-merge again, if Renovate can use it safely.** The standards turn
   GitHub's **Allow auto-merge** off, and `norms github` checks it
   (`github-auto-merge`), because platform automerge waits only for required
@@ -64,14 +64,13 @@ others adopt it.
 - **Default and optional checks.** Every check runs by default, and a project
   opts out with waivers. Other linters enable a basic set by default, perhaps
   with a recommended set, and let a project enable more. Moving to that model
-  would change what the version numbers promise (see Versioning in
-  `README.md`).
-- **Windows support.** When someone asks for it, add `windows-latest` to an
-  OS matrix of the test and clippy jobs, as the Operating Systems section of
+  would change what the version numbers promise (see Versioning in `README.md`).
+- **Windows support.** When someone asks for it, add `windows-latest` to an OS
+  matrix of the test and clippy jobs, as the Operating Systems section of
   `STANDARDS.md` describes, name it in the README's Platform Support section,
   and fix what it finds. Known so far:
   - `tests/commit_msg.rs`'s `git` helper is used only under `cfg(unix)`, so it
     is dead code elsewhere, which fails clippy with `build.warnings="deny"`.
   - Messages that name a path through `Path::display()` show backslashes, such
-    as those of `norms-toml-exclude-exists`, `gitattributes-git-archival` and
-    a Cargo workspace member outside the workspace.
+    as those of `norms-toml-exclude-exists`, `gitattributes-git-archival` and a
+    Cargo workspace member outside the workspace.

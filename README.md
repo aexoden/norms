@@ -65,8 +65,8 @@ norms verify --deny-warnings --json .
 ```
 
 `norms github <path>` checks the GitHub repository of the checkout at `<path>`
-against the [repository standards](STANDARDS.md#github-repository). It reads
-the settings through the [GitHub CLI](https://cli.github.com/), so `gh` must be
+against the [repository standards](STANDARDS.md#github-repository). It reads the
+settings through the [GitHub CLI](https://cli.github.com/), so `gh` must be
 installed and logged in, and most settings are readable only with admin access.
 `--repo OWNER/NAME` checks another repository. Nothing runs it automatically,
 since CI's token can't read the settings.
@@ -98,8 +98,8 @@ private repository without GitHub Pro, and the `Development` ruleset unless the
 repository has a `dev` branch.
 
 `norms verify` and `norms github` exit with 1 if any check failed, or, with
-`--deny-warnings`, if any check failed or warned. `norms verify` also exits
-with 1 if the path isn't a directory. `norms github` exits with 2 if it couldn't
+`--deny-warnings`, if any check failed or warned. `norms verify` also exits with
+1 if the path isn't a directory. `norms github` exits with 2 if it couldn't
 check the repository at all: the path isn't a directory, `norms.toml` is
 invalid, or `gh` can't read the repository.
 
@@ -129,9 +129,9 @@ reason = "The repository holds no binary files."
   packages there are still found, as pnpm finds them. Each entry is a plain
   relative path, without `.` or `..`, and one that names no directory warns.
 - Each `[[waivers]]` entry names a check ID and gives a reason, which is
-  required. The check is then reported as skipped, with the reason; a check
-  that inspects several files or components is waived for all of them. A check
-  may be waived only once, and the checks of `norms.toml` itself not at all.
+  required. The check is then reported as skipped, with the reason; a check that
+  inspects several files or components is waived for all of them. A check may be
+  waived only once, and the checks of `norms.toml` itself not at all.
 - A waiver whose check passes or doesn't run warns, so waivers don't outlive
   their need.
 - Waivers of `github-*` checks apply to `norms github`; the rest apply to
@@ -140,8 +140,8 @@ reason = "The repository holds no binary files."
 
 ### Components
 
-norms finds a project's components by their marker files, at the root or in
-any subdirectory: `Cargo.toml` (Rust), `pyproject.toml` (Python), `package.json`
+norms finds a project's components by their marker files, at the root or in any
+subdirectory: `Cargo.toml` (Rust), `pyproject.toml` (Python), `package.json`
 (TypeScript) and `CMakeLists.txt` (C++, detected but not yet checked). Each
 component's own files are checked in its directory, and repository-wide files,
 such as the workflows, once.
@@ -157,9 +157,9 @@ such as the workflows, once.
   packages of a pnpm workspace as pnpm does. A member outside the workspace, or
   a pattern norms can't follow, warns.
 
-Whether a component is an [application or a
-library](STANDARDS.md#applications-and-libraries) decides which standards
-apply to it.
+Whether a component is an
+[application or a library](STANDARDS.md#applications-and-libraries) decides
+which standards apply to it.
 
 ## Project Template
 
@@ -214,19 +214,19 @@ switch to the new hooks and CI last. Start from a clean working tree, so that
    uvx copier copy --trust https://github.com/aexoden/norms .
    ```
 
-   Answer `changelog` no for a project that publishes no releases, since
-   nothing flags a `CHANGELOG.md` it doesn't need. Copier leaves a
-   `CHANGELOG.md` the project already has as it is, but offers to replace an
-   `AGENTS.md` or `CLAUDE.md`: merge the template's sections into the
-   project's own instead. Review what Copier changed,
-   keeping the project's own changes where they still follow the standards.
-   Copier generates lock files only where there are none, so where it changed a
-   manifest, update the project's lock files (`cargo update --workspace`,
-   `uv lock` or `pnpm install`). The rendered `.gitignore` leaves out editor
-   and operating system files, which belong in each developer's global ignore
-   file (see [Version Control](STANDARDS.md#version-control)), so move such
-   entries of the old one there, and check `git status` for files that are no
-   longer ignored before each `git add --all` below. Don't commit yet.
+   Answer `changelog` no for a project that publishes no releases, since nothing
+   flags a `CHANGELOG.md` it doesn't need. Copier leaves a `CHANGELOG.md` the
+   project already has as it is, but offers to replace an `AGENTS.md` or
+   `CLAUDE.md`: merge the template's sections into the project's own instead.
+   Review what Copier changed, keeping the project's own changes where they
+   still follow the standards. Copier generates lock files only where there are
+   none, so where it changed a manifest, update the project's lock files
+   (`cargo update --workspace`, `uv lock` or `pnpm install`). The rendered
+   `.gitignore` leaves out editor and operating system files, which belong in
+   each developer's global ignore file (see
+   [Version Control](STANDARDS.md#version-control)), so move such entries of the
+   old one there, and check `git status` for files that are no longer ignored
+   before each `git add --all` below. Don't commit yet.
 
 2. Run the formatters once. The hooks only check formatting, and the standards'
    formatters change files that passed the project's old ones: Tombi and
@@ -246,9 +246,9 @@ switch to the new hooks and CI last. Start from a clean working tree, so that
    the commits since the latest release tag, as
    [Changelog](STANDARDS.md#changelog) describes: written for the project's
    users, leaving out what was reverted and merging related changes, as if the
-   release were being made now. A project that has released without a
-   changelog starts one with a section for its latest release, since norms
-   checks the manifests' versions against it.
+   release were being made now. A project that has released without a changelog
+   starts one with a section for its latest release, since norms checks the
+   manifests' versions against it.
 
 4. Run the hooks, without installing them yet, and fix what they report,
    `norms-verify` among them, until they pass. First delete what the rendered
@@ -267,26 +267,25 @@ switch to the new hooks and CI last. Start from a clean working tree, so that
    Linters' autofixes, such as `ruff check --fix`, `eslint --fix` or
    `cargo clippy --fix`, take care of many findings. Waive a check the project
    departs from on purpose in `norms.toml`, with a reason (see
-   [Configuration](#configuration)). A finding that needs more than a quick
-   fix, such as a new lint with many hits, may be allowed for now, as a
+   [Configuration](#configuration)). A finding that needs more than a quick fix,
+   such as a new lint with many hits, may be allowed for now, as a
    [temporary allowance](STANDARDS.md#temporary-allowances): in the narrowest
-   scope the tool offers, such as Rust's
-   `#![expect(..., reason = "...")]` at the top of a crate or module, with an
-   item in `TODO.md` or an issue to fix it and remove the allowance.
+   scope the tool offers, such as Rust's `#![expect(..., reason = "...")]` at
+   the top of a crate or module, with an item in `TODO.md` or an issue to fix it
+   and remove the allowance.
 
 5. Commit the work so that each commit passes the checks in effect at it, and
-   sign each, since the ruleset will require signed commits on `main`.
-   First commit, each on its own, the changes the project's current hooks and
-   CI already accept: fixes that don't need the new configuration, the
-   formatters' changes where they can be told apart from the template's and
-   the current checks accept them, and the changelog. Write their messages as
+   sign each, since the ruleset will require signed commits on `main`. First
+   commit, each on its own, the changes the project's current hooks and CI
+   already accept: fixes that don't need the new configuration, the formatters'
+   changes where they can be told apart from the template's and the current
+   checks accept them, and the changelog. Write their messages as
    [Commit Messages](STANDARDS.md#commit-messages) describes, since nothing
-   checks them yet. `git stash` refuses files marked as intended to be added,
-   so unmark them with `git reset` first. Stage each change with `git add -p`,
-   or `git add` for a new file, then set the rest aside while running the
-   current checks and committing, so that the current hooks see only what is
-   committed, and don't refuse a commit while their configuration has
-   unstaged changes:
+   checks them yet. `git stash` refuses files marked as intended to be added, so
+   unmark them with `git reset` first. Stage each change with `git add -p`, or
+   `git add` for a new file, then set the rest aside while running the current
+   checks and committing, so that the current hooks see only what is committed,
+   and don't refuse a commit while their configuration has unstaged changes:
 
    ```sh
    git stash push --keep-index --include-untracked
@@ -294,22 +293,21 @@ switch to the new hooks and CI last. Start from a clean working tree, so that
    git stash pop
    ```
 
-   Run the old formatters before staging, so that the old hooks don't change
-   the staged files and abort the commit, and the stash still applies.
+   Run the old formatters before staging, so that the old hooks don't change the
+   staged files and abort the commit, and the stash still applies.
 
    Then switch, in one commit of everything else: the rendered configuration,
-   hooks and CI, the removal of what they replace, and the fixes and
-   allowances only the new configuration needs, among them the formatters'
-   other changes. Install the hooks first, so that they check the commit and
-   its message. `--force` replaces the project's old hooks of the types prek
-   installs, which it would otherwise keep running alongside its own. Remove
-   old hooks of other types, such as a `pre-push` hook installed by pre-commit,
-   which fails once its configuration is gone
-   (`pre-commit uninstall -t pre-push`). Where a hook manager such as husky set
-   `core.hooksPath`, remove it from the project and unset the setting
-   (`git config --unset core.hooksPath`), or prek installs into its directory.
-   `--renormalize` converts files committed with CRLF line endings, as the
-   rendered `.gitattributes` requires:
+   hooks and CI, the removal of what they replace, and the fixes and allowances
+   only the new configuration needs, among them the formatters' other changes.
+   Install the hooks first, so that they check the commit and its message.
+   `--force` replaces the project's old hooks of the types prek installs, which
+   it would otherwise keep running alongside its own. Remove old hooks of other
+   types, such as a `pre-push` hook installed by pre-commit, which fails once
+   its configuration is gone (`pre-commit uninstall -t pre-push`). Where a hook
+   manager such as husky set `core.hooksPath`, remove it from the project and
+   unset the setting (`git config --unset core.hooksPath`), or prek installs
+   into its directory. `--renormalize` converts files committed with CRLF line
+   endings, as the rendered `.gitattributes` requires:
 
    ```sh
    prek install --force
@@ -324,23 +322,22 @@ switch to the new hooks and CI last. Start from a clean working tree, so that
    previous step checks each commit before making it. CI runs jobs the hooks
    don't, such as the oldest supported versions of a library, so where the
    switch fails, fix it in the switch commit itself (`git commit --fixup` and
-   `git rebase --autosquash`) and force-push `dev`, rather than adding a fix
-   on top: only the last commit's checks guard the push to `main`.
+   `git rebase --autosquash`) and force-push `dev`, rather than adding a fix on
+   top: only the last commit's checks guard the push to `main`.
 
    Once the switch has passed CI, configure the GitHub repository, as above,
    replacing any branch protection or ruleset that would refuse the push to
    `main`, such as one requiring the old CI's checks or a pull request, since
    `norms github` reads only the rulesets the standards name. Check it with
    `norms github .` (which needs norms installed with Cargo, and `gh`), then
-   fast-forward `main` (`git push origin dev:main`) or merge the pull request.
-   A `dev` branch made just for this needs the `Development` ruleset, or
-   deleting.
+   fast-forward `main` (`git push origin dev:main`) or merge the pull request. A
+   `dev` branch made just for this needs the `Development` ruleset, or deleting.
 
-   Install the Renovate app only once the switch is on `main`, so that it
-   finds the rendered `renovate.json`, or where it is already installed, close
-   any onboarding pull request it opened. Other clones clean up their old
-   hooks as above, and open pull requests are rebased onto the new `main`,
-   since the old CI doesn't report `CI success`.
+   Install the Renovate app only once the switch is on `main`, so that it finds
+   the rendered `renovate.json`, or where it is already installed, close any
+   onboarding pull request it opened. Other clones clean up their old hooks as
+   above, and open pull requests are rebased onto the new `main`, since the old
+   CI doesn't report `CI success`.
 
 7. Fix each finding allowed for now in its own commit, which removes its
    allowance and removes or closes its item. A waiver that is no longer needed
@@ -367,8 +364,8 @@ support and CI testing it needs.
 
 ## Versioning
 
-norms follows [Semantic Versioning](https://semver.org/), applied to a linter
-as [ESLint](https://github.com/eslint/eslint#semantic-versioning-policy) and
+norms follows [Semantic Versioning](https://semver.org/), applied to a linter as
+[ESLint](https://github.com/eslint/eslint#semantic-versioning-policy) and
 [Stylelint](https://stylelint.io/about/semantic-versioning/) apply it. Its
 version numbers cover the `norms` command line (its commands, options, exit
 codes, and the structure of its JSON output, but not the wording of a check's
@@ -414,8 +411,8 @@ the dependency policy hook, and
 [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov#installation) for the
 test coverage hook.
 
-`AGENTS.md` covers what contributors, AI agents among them, need beyond what
-the code shows.
+`AGENTS.md` covers what contributors, AI agents among them, need beyond what the
+code shows.
 
 `TODO.md` lists the open work, most of it waiting on changes elsewhere.
 

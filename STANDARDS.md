@@ -19,22 +19,21 @@ A finding that needs more than a quick fix, such as a newly enabled lint with
 many hits, may be allowed for now, so that the check guards everything else
 meanwhile. A temporary allowance:
 
-- Covers only the findings at hand, in the narrowest scope the tool offers,
-  such as Rust's `#[expect(..., reason = "...")]` on an item, module or crate
-  rather than a lower level in `[lints]`, Ruff's `# noqa` on a line or a
-  `per-file-ignores` entry for the files concerned, ESLint's
-  `eslint-disable` comment with its `-- reason`, or a waiver in `norms.toml`.
+- Covers only the findings at hand, in the narrowest scope the tool offers, such
+  as Rust's `#[expect(..., reason = "...")]` on an item, module or crate rather
+  than a lower level in `[lints]`, Ruff's `# noqa` on a line or a
+  `per-file-ignores` entry for the files concerned, ESLint's `eslint-disable`
+  comment with its `-- reason`, or a waiver in `norms.toml`.
 - Says in its reason that it is temporary.
-- Has an item in the project's open work (see [Planning](#planning)), which
-  the commit that fixes the findings and removes the allowance removes or
-  closes.
+- Has an item in the project's open work (see [Planning](#planning)), which the
+  commit that fixes the findings and removes the allowance removes or closes.
 
 Where the tool offers a choice, use the form that warns once it is no longer
 needed: Rust's `expect` rather than `allow`, and Ruff's `# noqa`, which RUF100
 reports once unused, rather than `per-file-ignores`, which nothing does. A
 waiver warns once its check passes, and ESLint reports an unused disable
-comment. An `expect` must be fulfilled in every build that checks it, so one
-for findings only in test code goes on that code, or in
+comment. An `expect` must be fulfilled in every build that checks it, so one for
+findings only in test code goes on that code, or in
 `cfg_attr(test, expect(...))`.
 
 ## Applications and Libraries
@@ -55,9 +54,9 @@ toolchain they support.
 
 ## Development Environment
 
-Each language's own toolchain manager provides the development environment.
-Tool versions are pinned in committed files, so every developer and every CI run
-uses the same ones:
+Each language's own toolchain manager provides the development environment. Tool
+versions are pinned in committed files, so every developer and every CI run uses
+the same ones:
 
 | Language   | Required tool | Pinned by                                                             |
 |------------|---------------|-----------------------------------------------------------------------|
@@ -126,10 +125,10 @@ YAML files use the `.yaml` extension, except those whose tools document only a
 
 ### README
 
-Every project has a `README.md` that gives an overview of the project. A
-project with versioned releases also says what its version numbers cover, such
-as a command line, a library's API or a file format, so that readers know what
-a breaking change breaks. A project that supports macOS or Windows names every
+Every project has a `README.md` that gives an overview of the project. A project
+with versioned releases also says what its version numbers cover, such as a
+command line, a library's API or a file format, so that readers know what a
+breaking change breaks. A project that supports macOS or Windows names every
 operating system it supports, Linux included, in a Platform Support section,
 which CI tests (see [Operating Systems](#operating-systems)).
 
@@ -146,8 +145,9 @@ have to a sentence is "huh" or "that's nice", it doesn't belong.
 Every project has a `SECURITY.md` at the repository root (not only in `.github/`
 or `docs/`), which says:
 
-- Vulnerabilities are reported through the repository's [private vulnerability
-  reporting](#repository-settings), linked to its form, not in a public issue.
+- Vulnerabilities are reported through the repository's
+  [private vulnerability reporting](#repository-settings), linked to its form,
+  not in a public issue.
 - Only the latest release receives security fixes, or, in a project without
   versioned releases, the latest commit on `main`.
 - Fixes are made on a best-effort basis, with no promised response time.
@@ -164,11 +164,11 @@ Rust, every package sets `publish = false`, directly or through
 `[workspace.package]`; in Python, the `Private :: Do Not Upload` classifier). A
 project deployed straight from `main` needs no changelog.
 
-- An `[Unreleased]` section at the top collects notable changes as they land,
-  so that anyone who comes across the repository long after a release can see
-  what has changed since. A change that the project's users would notice gets
-  its entry in the commit that makes it, under the type of change it is
-  (`Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` or `Security`).
+- An `[Unreleased]` section at the top collects notable changes as they land, so
+  that anyone who comes across the repository long after a release can see what
+  has changed since. A change that the project's users would notice gets its
+  entry in the commit that makes it, under the type of change it is (`Added`,
+  `Changed`, `Deprecated`, `Removed`, `Fixed` or `Security`).
 - The changelog is written for its readers, not as a list of commits. An entry
   says what changed for the project's users, and what they need to do about it,
   rather than how the code changed or repeating a commit's subject. Changes
@@ -216,8 +216,8 @@ components:
   `package.json`, name the latest release in `CHANGELOG.md` or, without one, the
   latest release tag. The release commit updates them. Before the first release
   they are `0.0.0`, written out explicitly.
-- Python's version comes from the release tags (see [Python Package
-  Version](#package-version)).
+- Python's version comes from the release tags (see
+  [Python Package Version](#package-version)).
 
 A program reports the version of the build it is, so that a build between
 releases names its commit:
@@ -240,8 +240,8 @@ for TypeScript through `vite.config.ts`, which sets `__APP_VERSION__` through
 
 A project should have an `AGENTS.md`, which guides AI coding agents working on
 it. It holds only what the code doesn't show, or shows only after a long read:
-what would otherwise cost an agent a mistake or a long search. That includes
-how to run the checks efficiently, commands that aren't obvious, what these
+what would otherwise cost an agent a mistake or a long search. That includes how
+to run the checks efficiently, commands that aren't obvious, what these
 standards ask of a change that no check catches, such as how to write commit
 messages, changelog entries and the README, and an architecture section of what
 is expensive to piece together from the code. It leaves out what the code,
@@ -349,8 +349,8 @@ coverage reports, virtual environments and installed dependencies, in a section
 per language, and local files its tools read but that are never committed, such
 as Vite's `.env.local`. Files that editors and operating systems leave behind,
 such as `.idea/` or `.DS_Store`, belong in each developer's global ignore file
-(`core.excludesFile`, by default `~/.config/git/ignore`), for which the
-`Global` templates of
+(`core.excludesFile`, by default `~/.config/git/ignore`), for which the `Global`
+templates of
 [github/gitignore](https://github.com/github/gitignore/tree/main/Global) are a
 good start.
 
@@ -386,13 +386,13 @@ Git's built-in diff drivers for the project's languages:
 ```
 
 Include only the language blocks that apply. Python projects also mark
-`.git_archival.txt` as `export-subst` (see [Python Package
-Version](#package-version)).
+`.git_archival.txt` as `export-subst` (see
+[Python Package Version](#package-version)).
 
 ### Commit Messages
 
-Commit messages follow [Conventional
-Commits](https://www.conventionalcommits.org/):
+Commit messages follow
+[Conventional Commits](https://www.conventionalcommits.org/):
 
 ```txt
 <type>(<optional scope>)<optional !>: <subject>
@@ -416,8 +416,8 @@ The types, always lowercase, are:
 - `revert` - reverts an earlier commit
 - `chore` - anything not otherwise mentioned
 
-The [Conventional Commit Types
-Cheatsheet](https://www.bavaga.com/blog/2025/01/27/my-ultimate-conventional-commit-types-cheatsheet/)
+The
+[Conventional Commit Types Cheatsheet](https://www.bavaga.com/blog/2025/01/27/my-ultimate-conventional-commit-types-cheatsheet/)
 helps in choosing one. Dependency updates take Renovate's types, whether
 Renovate or a person makes them: `fix(deps)` for a package's runtime
 dependencies, and `chore(deps)` for everything else, such as development
@@ -426,8 +426,8 @@ Changelogs are written by hand, so the type doesn't decide whether an update
 gets an entry. Scopes are project-specific; a mature project lists its scopes in
 its developer documentation.
 
-- **Subject**: imperative mood, lowercase (apart from proper nouns, acronyms
-  and the like), no closing punctuation. Aim to keep the first line within 50
+- **Subject**: imperative mood, lowercase (apart from proper nouns, acronyms and
+  the like), no closing punctuation. Aim to keep the first line within 50
   characters, looking for a shorter wording when it runs past that, and never
   exceed 72.
 - **Breaking changes** add `!` before the colon, as in `feat!: drop the v1 API`.
@@ -439,8 +439,8 @@ its developer documentation.
   `revert: add the history panel`, and the body names the reverted commit and
   says why.
 - **Body**: optional. It explains the motivation for the change and how it
-  differs from existing behavior, not what the code already makes clear. Wrap
-  it at 72 characters, except a line holding a URL.
+  differs from existing behavior, not what the code already makes clear. Wrap it
+  at 72 characters, except a line holding a URL.
 - **Footers**: Git trailers (`Token: value`), with hyphens for spaces in the
   token, such as `Co-Authored-By` and `Refs`. The breaking change footer is
   always `BREAKING-CHANGE`: Git doesn't read `BREAKING CHANGE`, with a space, as
@@ -487,11 +487,11 @@ default branch, is active, has no bypass actors, and enables:
 | Require status checks to pass | `CI success` from GitHub Actions; branches up to date |
 
 - The one required check is the CI [gate job](#gate-job). Its source is GitHub
-  Actions, so that a commit status of the same name from elsewhere can't
-  satisfy it, and requiring branches to be up to date means the tree CI tested
-  is the tree that is merged. Never require a check that doesn't report on
-  every commit, such as the scheduled audit or Renovate's `renovate/artifacts`:
-  one that never reports blocks the merge.
+  Actions, so that a commit status of the same name from elsewhere can't satisfy
+  it, and requiring branches to be up to date means the tree CI tested is the
+  tree that is merged. Never require a check that doesn't report on every
+  commit, such as the scheduled audit or Renovate's `renovate/artifacts`: one
+  that never reports blocks the merge.
 - No pull request is required, so that `main` can be fast-forwarded to `dev`.
   GitHub still accepts a direct push only if the commit has passed CI.
 - Commits pushed directly are signed locally. GitHub signs those it creates,
@@ -535,8 +535,8 @@ Anything not listed keeps GitHub's default.
 
 **Actions**, under **General**:
 
-- **Workflow permissions** is **Read repository contents and packages
-  permissions**.
+- **Workflow permissions** is
+  **Read repository contents and packages permissions**.
 - **Allow GitHub Actions to create and approve pull requests** is off.
 - **Require actions to be pinned to a full-length commit SHA** is on.
 
@@ -571,11 +571,14 @@ check = 200
 - `default_install_hook_types` makes a plain `prek install` install the commit
   message hook too. A project with hooks of another type, such as `pre-push`,
   adds it here, and those hooks list their own stages.
+
 - `default_stages` keeps the other hooks from running again on the commit
   message.
+
 - `minimum_prek_version` is the oldest prek that runs the configuration. It
   rises only when the configuration needs a newer prek, not with each prek
   release.
+
 - **Priorities** let hooks run in parallel. Each lock file hook (`cargo-lock`,
   `uv-lock`, `pnpm-lock`) has `priority = "lock"`, so that it finishes before
   the others read the dependencies it installs. Every other `pre-commit` hook
@@ -583,6 +586,7 @@ check = 200
   must not run while other hooks create caches. The builtin hooks and `reuse`
   have no priority, so they run first. A hook that modifies tracked files never
   shares a priority.
+
 - Each repository is a `[[repos]]` table, and each hook a `[[repos.hooks]]`
   table, not an inline table. A remote repository's `rev` is a release tag, on
   the line after its `repo`, where Renovate's shared preset looks for it:
@@ -610,10 +614,13 @@ Every project runs these hooks:
   `end-of-file-fixer` and `trailing-whitespace`. A file with several YAML
   documents, such as `pnpm-lock.yaml`, needs `check-yaml`'s
   `--allow-multiple-documents`.
+
 - [reuse](https://github.com/fsfe/reuse-tool): `reuse` (see
   [Licensing](#licensing)).
+
 - [markdownlint-cli2](https://github.com/DavidAnson/markdownlint-cli2):
   `markdownlint-cli2` (see [Markdown](#markdown)).
+
 - [Tombi](https://github.com/tombi-toml/tombi-pre-commit): `tombi-format`, which
   checks the formatting of every TOML file but the lock files, including the
   order of keys and dependencies in `Cargo.toml` and `pyproject.toml`. Further
@@ -632,6 +639,7 @@ Every project runs these hooks:
 - [zizmor](https://github.com/zizmorcore/zizmor-pre-commit): `zizmor`, with
   `--pedantic` and `--strict-collection`, which fails on a workflow or action
   zizmor can't parse rather than skipping it with a warning.
+
 - [conventional-pre-commit](https://github.com/compilerla/conventional-pre-commit):
   `conventional-pre-commit`, in the `commit-msg` stage, listing the commit types
   itself rather than relying on the hook's defaults:
@@ -692,8 +700,8 @@ CI runs on GitHub Actions, in two workflows:
 
 `ci.yaml` fails in every case where the Git hooks would.
 
-- **Triggers**: `push` names both branches, `branches: [dev, main]`, rather
-  than matching them with patterns, whether or not the project keeps `dev`.
+- **Triggers**: `push` names both branches, `branches: [dev, main]`, rather than
+  matching them with patterns, whether or not the project keeps `dev`.
   `pull_request` has no `branches` or `paths` filters, nor their `-ignore`
   forms, and any `types` it lists include the default `opened`, `synchronize`
   and `reopened`, since the ruleset waits for the gate job, and a workflow that
@@ -711,11 +719,10 @@ CI runs on GitHub Actions, in two workflows:
 - **Libraries** also test the oldest versions they support, which the hooks
   can't: an `msrv` job for Rust and a `pytest-min-python` job for Python (see
   the language sections).
-- **zizmor** runs through `zizmorcore/zizmor-action` with
-  `persona: pedantic`, `advanced-security: false` and `annotations: true`, so
-  that a finding fails the job like any other check, rather than being uploaded
-  to code scanning, and with `strict-collection: true`, as the hook passes
-  `--strict-collection`.
+- **zizmor** runs through `zizmorcore/zizmor-action` with `persona: pedantic`,
+  `advanced-security: false` and `annotations: true`, so that a finding fails
+  the job like any other check, rather than being uploaded to code scanning, and
+  with `strict-collection: true`, as the hook passes `--strict-collection`.
 
 ### norms Job
 
@@ -742,11 +749,11 @@ The `norms-verify` job runs the norms that the hook's `rev` pins:
   [Operating Systems](#operating-systems) lists run on more than one operating
   system.
 - Jobs that install nothing and run a single action or shell step besides the
-  checkout (the gate job, markdownlint and zizmor) run on `ubuntu-slim`, as
-  does the Tombi job, whose setup only downloads a prebuilt binary. Jobs that
-  install a toolchain or other tools run on `ubuntu-latest`, or on each runner
-  of an OS matrix, as do those using a Docker-based action, which `ubuntu-slim`
-  can't run.
+  checkout (the gate job, markdownlint and zizmor) run on `ubuntu-slim`, as does
+  the Tombi job, whose setup only downloads a prebuilt binary. Jobs that install
+  a toolchain or other tools run on `ubuntu-latest`, or on each runner of an OS
+  matrix, as do those using a Docker-based action, which `ubuntu-slim` can't
+  run.
 - Every job sets `timeout-minutes`: 30 for jobs that compile, type check or run
   tests, and 10 for the rest, raised only for jobs that legitimately need more.
   Jobs on `ubuntu-slim` can't exceed its own 15-minute limit.
@@ -756,28 +763,28 @@ The `norms-verify` job runs the norms that the hook's `rev` pins:
   `uv sync`, sets `version` to an exact uv version, since the action otherwise
   installs the newest uv that `required-version` allows. A job that only runs
   tools through `uvx` doesn't install the project, so its uv needn't be pinned.
-  setup-uv checks the uv it downloads against a checksum it bundles or, for a
-  uv newer than its own release, the one in Astral's
+  setup-uv checks the uv it downloads against a checksum it bundles or, for a uv
+  newer than its own release, the one in Astral's
   [`astral-sh/versions`](https://github.com/astral-sh/versions). Don't set
   `require-checksums: true`, which rejects the latter: setup-uv releases trail
-  uv's, and Renovate holds back both updates for its minimum release age, so
-  its update of uv is almost always to a version the pinned setup-uv doesn't
-  know, and CI would fail on it.
+  uv's, and Renovate holds back both updates for its minimum release age, so its
+  update of uv is almost always to a version the pinned setup-uv doesn't know,
+  and CI would fail on it.
 - Tools that no Renovate manager tracks, such as those installed with
-  `taiki-e/install-action`, are pinned as described in [Automated
-  Updates](#automated-updates).
+  `taiki-e/install-action`, are pinned as described in
+  [Automated Updates](#automated-updates).
 - Use Devbox only in jobs that need a local service.
 - CI's output isn't a terminal, so most tools leave it uncolored there. The
   Python and TypeScript jobs of `ci.yaml` that don't run tests set
   `FORCE_COLOR: "1"` in the job's `env`, which colors Ruff, basedpyright, uv,
-  ESLint and `tsc` (Prettier and Vite already color it, since GitHub sets
-  `CI`). The mypy step also sets `TERM: xterm-256color`, since mypy colors only
-  for a terminal it knows, and GitHub's runners set no `TERM`. Jobs that run
-  tests don't set `FORCE_COLOR`, at any level: the tests inherit it, and output
-  they check, such as `argparse`'s help on Python 3.14 or later, or Node's
-  `util.styleText()`, gains escape codes in CI alone. pytest takes
-  `--color=yes` instead, and vitest, which has no such option and doesn't
-  color for `CI`, stays plain. Rust needs neither, since
+  ESLint and `tsc` (Prettier and Vite already color it, since GitHub sets `CI`).
+  The mypy step also sets `TERM: xterm-256color`, since mypy colors only for a
+  terminal it knows, and GitHub's runners set no `TERM`. Jobs that run tests
+  don't set `FORCE_COLOR`, at any level: the tests inherit it, and output they
+  check, such as `argparse`'s help on Python 3.14 or later, or Node's
+  `util.styleText()`, gains escape codes in CI alone. pytest takes `--color=yes`
+  instead, and vitest, which has no such option and doesn't color for `CI`,
+  stays plain. Rust needs neither, since
   `actions-rust-lang/setup-rust-toolchain` sets `CARGO_TERM_COLOR=always`.
 - Python jobs don't set `PYTHONUNBUFFERED`. The Python tools they run, pytest
   and mypy, flush their own output, pytest even when the job is killed, so it
@@ -812,29 +819,29 @@ pytest:
   `cargo-test`, `cargo-doctest`, `pytest` and `vitest`. Where the code differs
   only through the standard library, such as path separators, line endings or
   file locking, only the tests show it.
-- The jobs that check code for the platform they run on, by default, join it
-  too once the code or its dependencies differ by platform: clippy, which skips
-  what `#[cfg(windows)]` and the like leave out, and mypy and basedpyright,
-  which skip branches under a `sys.platform` check for another platform
-  (basedpyright under an `os.name` check too). Dependencies differ through a
-  `sys_platform` marker in `pyproject.toml` or a
-  `[target.'cfg(...)'.dependencies]` table in `Cargo.toml`, and the code is
-  checked against those installed. Each tool can target another platform from
-  Linux instead, but clippy's `--target` fails on build scripts that compile
-  for it, and the matrix installs each platform's dependencies as the tests
-  do. Without such differences, Linux sees all the code, and they stay there.
+- The jobs that check code for the platform they run on, by default, join it too
+  once the code or its dependencies differ by platform: clippy, which skips what
+  `#[cfg(windows)]` and the like leave out, and mypy and basedpyright, which
+  skip branches under a `sys.platform` check for another platform (basedpyright
+  under an `os.name` check too). Dependencies differ through a `sys_platform`
+  marker in `pyproject.toml` or a `[target.'cfg(...)'.dependencies]` table in
+  `Cargo.toml`, and the code is checked against those installed. Each tool can
+  target another platform from Linux instead, but clippy's `--target` fails on
+  build scripts that compile for it, and the matrix installs each platform's
+  dependencies as the tests do. Without such differences, Linux sees all the
+  code, and they stay there.
 - Every other job stays on Linux, since its result can't depend on where it
   runs: formatting, lock files and cargo-deny; Ruff, ESLint and `tsc`, which
   check every branch alike; `vite-build`; the `prek` and `norms-verify` jobs,
-  markdownlint, Tombi, zizmor and the gate job; `audit.yaml`; and the `msrv`
-  and `pytest-min-python` jobs, which test the oldest toolchain a library
-  supports, not the platform.
+  markdownlint, Tombi, zizmor and the gate job; `audit.yaml`; and the `msrv` and
+  `pytest-min-python` jobs, which test the oldest toolchain a library supports,
+  not the platform.
 - `fail-fast: false` lets each operating system finish, since a failure on one
   alone is what shows that a problem is specific to it.
 - A matrix job sets `defaults: run: shell: bash`. Steps otherwise run in
   PowerShell on Windows, which reads `$VAR`, `export` and a trailing `\`
-  differently, and fails a step of several commands only on the last one's
-  exit code.
+  differently, and fails a step of several commands only on the last one's exit
+  code.
 - A project that supports only Linux, which includes WSL on Windows, has no
   matrix and needn't say so.
 
@@ -860,8 +867,8 @@ ci-success:
 
 - `needs` lists every other job, since `needs.*.result` covers only direct
   dependencies.
-- `if: always()` is essential: without it, the gate is skipped when a job
-  fails, and a skipped job satisfies a required check.
+- `if: always()` is essential: without it, the gate is skipped when a job fails,
+  and a skipped job satisfies a required check.
 - Any result other than success fails the gate, including a skipped job.
 - No job sets `continue-on-error`, which would let a failed job pass the
   workflow.
@@ -872,10 +879,10 @@ ci-success:
 - Pin every action to a full commit SHA, with the version in a trailing comment
   (`uses: actions/checkout@<sha> # v7.0.1`). Renovate keeps these current.
 - Set `permissions: {}` at the top level of every workflow, and grant each job
-  only what it needs: `contents: read` for a job that checks out the
-  repository, and nothing for one that doesn't. Only private repositories need
-  it, but granting it everywhere keeps the workflows the same whatever the
-  repository's visibility. No job needs more.
+  only what it needs: `contents: read` for a job that checks out the repository,
+  and nothing for one that doesn't. Only private repositories need it, but
+  granting it everywhere keeps the workflows the same whatever the repository's
+  visibility. No job needs more.
 - Set `persist-credentials: false` on every `actions/checkout` step.
 - Run [zizmor](https://docs.zizmor.sh/) with its pedantic persona, in both the
   Git hooks and CI, which checks these rules.
@@ -884,14 +891,14 @@ ci-success:
 
 `audit.yaml` checks dependencies for security advisories every day, and on
 `workflow_dispatch`, so that it can be rerun once a fix lands. It runs apart
-from `ci.yaml` because new advisories appear without code changes, and
-shouldn't block unrelated pull requests:
+from `ci.yaml` because new advisories appear without code changes, and shouldn't
+block unrelated pull requests:
 
 - Rust: `cargo deny --workspace --all-features check -D warnings advisories`.
   Since cargo-deny 0.22, its `[advisories] unmaintained` defaults to
-  `workspace`, so it reports an unmaintained crate only when a workspace
-  member depends on it directly, which the project can replace, and not one
-  further down the tree. The template's `deny.toml` leaves it at that default.
+  `workspace`, so it reports an unmaintained crate only when a workspace member
+  depends on it directly, which the project can replace, and not one further
+  down the tree. The template's `deny.toml` leaves it at that default.
 - Python: `uv audit --locked`.
 - TypeScript: `pnpm audit`.
 
@@ -982,10 +989,9 @@ update. A new dependency of the fix still needs adding there by hand. With
 or update once the lock file no longer uses that version. Until then, the entry
 exempts only a version that soon passes the release age anyway.
 
-uv and Cargo still refuse the new version, so the pull request shows an
-artifact error until the package is exempted. Exempt it temporarily, with a
-comment naming the advisory, and remove the exemption once the release is old
-enough:
+uv and Cargo still refuse the new version, so the pull request shows an artifact
+error until the package is exempted. Exempt it temporarily, with a comment
+naming the advisory, and remove the exemption once the release is old enough:
 
 - uv: `exclude-newer-package = { package-name = false }` under `[tool.uv]`.
 - Cargo: there is no per-package setting. Raise the package's requirement in
@@ -1019,10 +1025,9 @@ global-min-publish-age = "3 days"
 
 A library sets `rust-version` (its MSRV) in `Cargo.toml`, in each workspace
 member or inherited with `rust-version.workspace = true`. Its CI has an `msrv`
-job that installs that toolchain with
-`actions-rust-lang/setup-rust-toolchain`'s `toolchain` input and runs
-`cargo check --workspace --all-features --locked`. It doesn't check the tests,
-since development dependencies may need a newer Rust.
+job that installs that toolchain with `actions-rust-lang/setup-rust-toolchain`'s
+`toolchain` input and runs `cargo check --workspace --all-features --locked`. It
+doesn't check the tests, since development dependencies may need a newer Rust.
 
 ### Manifest
 
@@ -1151,11 +1156,11 @@ A Rust component in a subdirectory, and a workspace member, shares the root's
 `clippy.toml` unless it has its own, and whichever file a package uses meets
 these rules.
 
-The `clippy` hook and CI job deny every warning, rustc's, Clippy's and
-Cargo's, with `--config 'build.warnings="deny"'`. Clippy's `-- -D warnings`
-would leave Cargo's own lints as warnings. A library's `msrv` job doesn't deny
-warnings, since Cargo before Rust 1.100 warns about `[lints.cargo]`, which it
-doesn't know.
+The `clippy` hook and CI job deny every warning, rustc's, Clippy's and Cargo's,
+with `--config 'build.warnings="deny"'`. Clippy's `-- -D warnings` would leave
+Cargo's own lints as warnings. A library's `msrv` job doesn't deny warnings,
+since Cargo before Rust 1.100 warns about `[lints.cargo]`, which it doesn't
+know.
 
 ### Dependency Policy
 
@@ -1175,8 +1180,8 @@ whichever file a component uses meets these rules:
   advisory's publication, so an advisory already older than that needs a date.
   Crates ignored for being yanked have no expiry.
 
-Each developer installs cargo-deny themselves (see its [installation
-documentation](https://embarkstudios.github.io/cargo-deny/#install-cargo-deny)).
+Each developer installs cargo-deny themselves (see its
+[installation documentation](https://embarkstudios.github.io/cargo-deny/#install-cargo-deny)).
 
 ### Testing
 
@@ -1257,8 +1262,8 @@ project/
 A library also ships a `py.typed` marker in its package, and lists the
 `Typing :: Typed` classifier, so that type checkers read its annotations.
 
-Ruff, mypy, basedpyright, pytest and uv are configured in `pyproject.toml` alone:
-there is no `ruff.toml`, `mypy.ini`, `pyrightconfig.json`, `pytest.ini`,
+Ruff, mypy, basedpyright, pytest and uv are configured in `pyproject.toml`
+alone: there is no `ruff.toml`, `mypy.ini`, `pyrightconfig.json`, `pytest.ini`,
 `uv.toml` or similar file, which would replace its settings (for `uv.toml`, the
 tool settings such as `exclude-newer` and `required-version`).
 
@@ -1296,8 +1301,7 @@ cache-keys = [{ file = "pyproject.toml" }, { git = { commit = true, tags = true 
   `[tool.hatch.version]`, so that hatch-vcs finds the repository above it.
 - A project with `[tool.uv] package = false` isn't built, and needs none of
   this.
-- Code reads the version with `importlib.metadata.version()`, in
-  `__about__.py`.
+- Code reads the version with `importlib.metadata.version()`, in `__about__.py`.
 
 `.git_archival.txt`, beside `pyproject.toml` and marked `export-subst` in
 `.gitattributes`, lets source archives without Git history report their version:
@@ -1481,8 +1485,8 @@ trustPolicy: no-downgrade
 ```
 
 - A new project starts with `permissions: {}`, where `pnpm approve` and
-  `pnpm approve-builds` record their decisions. It doesn't use `allowBuilds`,
-  so that every decision is in one place, nor `dangerouslyAllowAllBuilds: true`,
+  `pnpm approve-builds` record their decisions. It doesn't use `allowBuilds`, so
+  that every decision is in one place, nor `dangerouslyAllowAllBuilds: true`,
   `strictDepBuilds: false`, or the settings pnpm 11 removed, such as
   `onlyBuiltDependencies`.
 - `trustPolicy: no-downgrade` rejects a version published with weaker trust
@@ -1493,8 +1497,8 @@ trustPolicy: no-downgrade
 ### Compiler Options
 
 `tsconfig.json` is solution-style, referencing `tsconfig.app.json` for the
-application and `tsconfig.node.json` for tooling files such as
-`vite.config.ts`. Each referenced config enables at least:
+application and `tsconfig.node.json` for tooling files such as `vite.config.ts`.
+Each referenced config enables at least:
 
 ```json
 "strict": true,
@@ -1509,8 +1513,8 @@ application and `tsconfig.node.json` for tooling files such as
 "noEmit": true
 ```
 
-`noEmit` leaves the output to Vite, so that the `build` script's `tsc -b`
-writes no JavaScript beside the sources.
+`noEmit` leaves the output to Vite, so that the `build` script's `tsc -b` writes
+no JavaScript beside the sources.
 
 `verbatimModuleSyntax` implies `isolatedModules`, which therefore need not be
 set. `erasableSyntaxOnly` rejects TypeScript syntax with runtime effects, such
@@ -1527,15 +1531,15 @@ The module settings follow what loads each config's files:
   file.
 
 `target` and `lib` name the newest ECMAScript version the code's runtime fully
-supports: for the application, what every browser of Vite's default build
-target supports (ES2022 for Vite 8), and for the tooling, what the pinned
-Node.js supports (ES2025 for Node.js 26).
+supports: for the application, what every browser of Vite's default build target
+supports (ES2022 for Vite 8), and for the tooling, what the pinned Node.js
+supports (ES2025 for Node.js 26).
 
 ### Formatting and Linting
 
-Use [Prettier](https://prettier.io/) for formatting, configured in
-`.prettierrc` alone, with no `prettier` key in any `package.json` and no
-configuration in subdirectories:
+Use [Prettier](https://prettier.io/) for formatting, configured in `.prettierrc`
+alone, with no `prettier` key in any `package.json` and no configuration in
+subdirectories:
 
 ```json
 {
@@ -1582,8 +1586,8 @@ export default defineConfig({
 
 ### Hooks and CI
 
-The Git hooks and CI both run the following. For a project in a subdirectory,
-CI sets the job's working directory, and the hooks replace `pnpm` with
+The Git hooks and CI both run the following. For a project in a subdirectory, CI
+sets the job's working directory, and the hooks replace `pnpm` with
 `pnpm --dir <path>`. pnpm's own commands then go through `exec`, as in
 `pnpm --dir <path> exec pnpm install --frozen-lockfile`, so that the pinned pnpm
 runs them:
