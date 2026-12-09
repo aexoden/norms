@@ -322,7 +322,8 @@ the dependency policy hook, and
 [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov#installation) for the
 test coverage hook.
 
-`AGENTS.md` describes the repository's layout and commands in more detail.
+`AGENTS.md` covers what contributors, AI agents among them, need beyond what
+the code shows.
 
 `TODO.md` lists the open work, most of it waiting on changes elsewhere.
 
