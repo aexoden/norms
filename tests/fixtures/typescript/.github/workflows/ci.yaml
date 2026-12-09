@@ -19,6 +19,8 @@ permissions: {}
 env:
   # renovate: datasource=pypi depName=prek
   PREK_VERSION: "0.6.0"
+  # renovate: datasource=pypi depName=rumdl
+  RUMDL_VERSION: "0.3.11"
 
 # Jobs that don't run tests set FORCE_COLOR, so that their tools color their
 # output, which isn't a terminal here. The test jobs don't, since the tests would
@@ -26,23 +28,6 @@ env:
 # output instead, so it stays plain.
 
 jobs:
-  markdownlint:
-    name: Lint Markdown with markdownlint
-    runs-on: ubuntu-slim
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Lint Markdown with markdownlint
-        uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
-        with:
-          globs: '**/*.md'
-
   norms-verify:
     name: Verify the project and the commit message
     runs-on: ubuntu-latest
@@ -117,7 +102,7 @@ jobs:
 
       - name: Run the hooks that have no job of their own
         env:
-          PREK_SKIP: eslint,markdownlint-cli2,norms-verify,pnpm-lock,pnpm-peer-dependencies,prettier,reuse,tombi-format,tsc,vite-build,vitest,zizmor
+          PREK_SKIP: eslint,norms-verify,pnpm-lock,pnpm-peer-dependencies,prettier,reuse,rumdl-check,tombi-format,tsc,vite-build,vitest,zizmor
         run: prek run --all-files --show-diff-on-failure
 
   reuse:
@@ -134,6 +119,24 @@ jobs:
 
       - name: Check REUSE compliance
         uses: fsfe/reuse-action@676e2d560c9a403aa252096d99fcab3e1132b0f5 # v6.0.0
+
+  rumdl:
+    name: Lint Markdown with rumdl
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Lint Markdown with rumdl
+        uses: rvben/rumdl@34f714c2914c35f30808824570a2666a6a6a88f9 # v0.3.11
+        with:
+          version: ${{ env.RUMDL_VERSION }}
+          report-type: annotations
 
   tombi:
     name: Check TOML formatting with Tombi
@@ -297,7 +300,7 @@ jobs:
   ci-success:
     name: CI success
     if: always()
-    needs: [eslint, markdownlint, norms-verify, pnpm-peer-dependencies, prek, prettier, reuse, tombi, tsc, vite-build, vitest, zizmor]
+    needs: [eslint, norms-verify, pnpm-peer-dependencies, prek, prettier, reuse, rumdl, tombi, tsc, vite-build, vitest, zizmor]
     runs-on: ubuntu-slim
     timeout-minutes: 10
     permissions: {}

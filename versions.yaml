@@ -55,9 +55,11 @@ hook_reuse:
   default: "v6.3.0"
   when: false
 
-# renovate: datasource=github-tags depName=DavidAnson/markdownlint-cli2
-hook_markdownlint_cli2:
-  default: "v0.24.2"
+# Also the rumdl that CI installs and a Copier task runs to reflow the rendered
+# Markdown, without the "v": rumdl releases to PyPI and its hook mirror together.
+# renovate: datasource=github-tags depName=rvben/rumdl-pre-commit
+hook_rumdl:
+  default: "v0.3.11"
   when: false
 
 # renovate: datasource=github-tags depName=tombi-toml/tombi-pre-commit
@@ -94,14 +96,14 @@ action_checkout:
   default: "3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1"
   when: false
 
-# renovate: datasource=github-tags depName=DavidAnson/markdownlint-cli2-action
-action_markdownlint_cli2:
-  default: "3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0"
-  when: false
-
 # renovate: datasource=github-tags depName=fsfe/reuse-action
 action_reuse:
   default: "676e2d560c9a403aa252096d99fcab3e1132b0f5 # v6.0.0"
+  when: false
+
+# renovate: datasource=github-tags depName=rvben/rumdl
+action_rumdl:
+  default: "34f714c2914c35f30808824570a2666a6a6a88f9 # v0.3.11"
   when: false
 
 # renovate: datasource=github-tags depName=tombi-toml/setup-tombi

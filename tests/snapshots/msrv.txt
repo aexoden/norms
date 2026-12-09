@@ -20,7 +20,7 @@ fail  gitattributes-exists  .gitattributes: exists
 fail  editorconfig-exists  .editorconfig: exists
       File not found
 pass  yaml-extension  YAML files use .yaml
-fail  markdownlint-cli2-exists  .markdownlint-cli2.jsonc: exists
+fail  rumdl-exists  .rumdl.toml: exists
       File not found
 fail  prek-config-exists  prek.toml: exists
       File not found

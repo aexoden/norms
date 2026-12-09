@@ -229,12 +229,14 @@ switch to the new hooks and CI last. Start from a clean working tree, so that
    before each `git add --all` below. Don't commit yet.
 
 2. Run the formatters once. The hooks only check formatting, and the standards'
-   formatters change files that passed the project's old ones: Tombi and
-   prettier-plugin-packagejson reorder dependencies and `package.json` fields,
-   and Prettier reindents JSON. Run those the project has, with Tombi at the
-   version `prek.toml` pins for its hook, since another may format differently:
+   formatters change files that passed the project's old ones: rumdl reflows
+   Markdown paragraphs to fill each line, Tombi and prettier-plugin-packagejson
+   reorder dependencies and `package.json` fields, and Prettier reindents JSON.
+   Run those the project has, with rumdl and Tombi at the versions `prek.toml`
+   pins for their hooks, since another may format differently:
 
    ```sh
+   uvx rumdl@<version> fmt
    uvx tombi@<version> format
    cargo fmt --all
    uv run ruff format

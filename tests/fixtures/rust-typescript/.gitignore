@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 # SPDX-FileCopyrightText: 2026 Jason Lynch <jason@aexoden.com>
 
+# Markdown
+.rumdl_cache/
+
 # Rust
 rustc-ice-*.txt
 target/

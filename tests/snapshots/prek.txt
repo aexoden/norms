@@ -19,7 +19,7 @@ fail  gitattributes-exists  .gitattributes: exists
 fail  editorconfig-exists  .editorconfig: exists
       File not found
 pass  yaml-extension  YAML files use .yaml
-fail  markdownlint-cli2-exists  .markdownlint-cli2.jsonc: exists
+fail  rumdl-exists  .rumdl.toml: exists
       File not found
 pass  prek-config-exists  prek.toml: exists
 pass  prek-config-valid  prek.toml: valid
@@ -36,8 +36,8 @@ fail  prek-builtin-hooks  prek: the common hooks from prek's builtin repo
       Missing: check-illegal-windows-names, check-merge-conflict, check-symlinks, check-vcs-permalinks, trailing-whitespace; Not from prek's builtin repo: check-added-large-files, check-case-conflict, check-toml, check-yaml, detect-private-key, end-of-file-fixer
 warn  prek-reuse  prek: reuse hook
       The reuse hook doesn't run in the pre-commit stage
-fail  prek-markdownlint  prek: markdownlint-cli2 hook
-      No markdownlint-cli2 hook
+fail  prek-rumdl  prek: rumdl-check hook (checks only, as .rumdl.toml configures it)
+      No rumdl-check hook
 fail  prek-tombi  prek: tombi-format hook (with --check)
       The tombi-format hook runs only in the manual stage, so it never runs on its own
 fail  prek-conventional-pre-commit  prek: conventional-pre-commit hook (commit-msg stage, recognized types)

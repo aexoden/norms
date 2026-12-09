@@ -23,35 +23,49 @@ const MARKERS: &[(Language, &str)] = &[
 /// exclude them.
 pub(crate) const SKIPPED_DIRS: &[&str] = &[".venv", "node_modules", "target"];
 
-/// The configuration files of markdownlint-cli2, and of markdownlint, which it reads in any directory of the files it
-/// lints.
-const MARKDOWNLINT_CONFIGS: &[&str] = &[
-    ".markdownlint-cli2.jsonc",
-    ".markdownlint-cli2.yaml",
-    ".markdownlint-cli2.cjs",
-    ".markdownlint-cli2.mjs",
+/// The configuration files rumdl reads in any directory of the files it lints: its own, and markdownlint's, which it
+/// reads in their place. `rumdl.toml` is also read in a `.config` directory. A `pyproject.toml` counts only with a
+/// `[tool.rumdl]` table.
+const RUMDL_CONFIGS: &[&str] = &[
+    ".rumdl.toml",
+    "rumdl.toml",
     ".markdownlint.jsonc",
     ".markdownlint.json",
     ".markdownlint.yaml",
     ".markdownlint.yml",
-    ".markdownlint.cjs",
-    ".markdownlint.mjs",
+    ".markdownlint-cli2.jsonc",
+    ".markdownlint-cli2.yaml",
+    ".markdownlint-cli2.yml",
+    "markdownlint.json",
+    "markdownlint.jsonc",
+    "markdownlint.yaml",
+    "markdownlint.yml",
+    ".markdownlintignore",
 ];
 
-/// Find the project's markdownlint configuration files, by their paths relative to the root, in a stable order.
+/// Whether the `pyproject.toml` at `path` configures rumdl, in a `[tool.rumdl]` table. One that can't be read or parsed
+/// doesn't.
+fn configures_rumdl(path: &Path) -> bool {
+    fs::read_to_string(path)
+        .ok()
+        .and_then(|text| text.parse::<toml::Table>().ok())
+        .and_then(|table| table.get("tool")?.get("rumdl").cloned())
+        .is_some()
+}
+
+/// Find the configuration files rumdl reads (see [`RUMDL_CONFIGS`]), by their paths relative to the root, in a stable
+/// order.
 ///
-/// markdownlint-cli2 lints hidden directories too, and doesn't skip build output or installed dependencies, so the
-/// search covers every directory the project commits: only what its own `.gitignore` files exclude, and `.git`, are
-/// skipped. Like component detection, it doesn't descend into symlinked directories. A directory that can't be read is
-/// left out.
-pub(crate) fn find_markdownlint_configs(root: &Path) -> Vec<PathBuf> {
+/// rumdl lints hidden directories too, and doesn't skip build output or installed dependencies, so the search covers
+/// every directory the project commits: only what its own `.gitignore` files exclude, and `.git`, are skipped. Like
+/// component detection, it doesn't descend into symlinked directories. A directory that can't be read is left out.
+pub(crate) fn find_rumdl_configs(root: &Path) -> Vec<PathBuf> {
     find_committed_files(
         root,
         |_| false,
         |entry| {
-            MARKDOWNLINT_CONFIGS
-                .iter()
-                .any(|&name| entry.file_name() == name)
+            RUMDL_CONFIGS.iter().any(|&name| entry.file_name() == name)
+                || entry.file_name() == "pyproject.toml" && configures_rumdl(entry.path())
         },
     )
 }
@@ -347,33 +361,41 @@ mod tests {
     }
 
     #[test]
-    fn finds_markdownlint_configs_in_every_committed_directory() {
+    fn finds_rumdl_configs_in_every_committed_directory() {
         let dir = project(&[
+            ".rumdl.toml",
             ".markdownlint-cli2.jsonc",
-            ".markdownlint.yaml",
-            "docs/.markdownlint-cli2.yaml",
-            "docs/api/.markdownlint.jsonc",
-            "docs/markdownlint.json",
-            ".github/.markdownlint.json",
+            "docs/rumdl.toml",
+            "docs/.config/rumdl.toml",
+            "docs/api/.markdownlint.yaml",
+            "docs/api/.markdownlintignore",
+            "docs/rumdl.json",
+            ".github/markdownlint.json",
             "node_modules/pkg/.markdownlint.json",
-            "build/.markdownlint.json",
-            ".git/.markdownlint.json",
+            "build/.rumdl.toml",
+            ".git/.rumdl.toml",
         ]);
         fs::write(dir.path().join(".gitignore"), "/build/\n").unwrap();
+        fs::write(dir.path().join("pyproject.toml"), "[tool.rumdl]\n").unwrap();
+        fs::create_dir_all(dir.path().join("py")).unwrap();
+        fs::write(dir.path().join("py/pyproject.toml"), "[tool.ruff]\n").unwrap();
 
-        let found: Vec<_> = find_markdownlint_configs(dir.path())
+        let found: Vec<_> = find_rumdl_configs(dir.path())
             .iter()
             .map(|path| path.to_string_lossy().into_owned())
             .collect();
         assert_eq!(
             found,
             [
-                ".github/.markdownlint.json",
+                ".github/markdownlint.json",
                 ".markdownlint-cli2.jsonc",
-                ".markdownlint.yaml",
-                "docs/.markdownlint-cli2.yaml",
-                "docs/api/.markdownlint.jsonc",
-                "node_modules/pkg/.markdownlint.json"
+                ".rumdl.toml",
+                "docs/.config/rumdl.toml",
+                "docs/api/.markdownlint.yaml",
+                "docs/api/.markdownlintignore",
+                "docs/rumdl.toml",
+                "node_modules/pkg/.markdownlint.json",
+                "pyproject.toml"
             ]
         );
     }

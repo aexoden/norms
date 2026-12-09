@@ -42,9 +42,9 @@ use pep508_rs::pep440_rs::Version;
 use crate::cargo_workspace::{CargoWorkspaceMembers, find_members};
 use crate::config::{
     CLIPPY_TOML, CargoConfig, CargoToml, ClippyToml, CopierAnswers, DENY_TOML, DenyToml,
-    DevboxConfig, EditorConfig, GIT_ARCHIVAL, HIDDEN_CLIPPY_TOML, MarkdownlintCli2Config,
-    NormsConfig, OTHER_DENY_TOMLS, PYTHON_VERSION, PackageJson, PnpmWorkspace, PrekConfig,
-    PrettierConfig, PyprojectToml, RenovateConfig, ReuseToml, RustToolchain, TsConfig, Workflow,
+    DevboxConfig, EditorConfig, GIT_ARCHIVAL, HIDDEN_CLIPPY_TOML, NormsConfig, OTHER_DENY_TOMLS,
+    PYTHON_VERSION, PackageJson, PnpmWorkspace, PrekConfig, PrettierConfig, PyprojectToml,
+    RUMDL_TOML, RenovateConfig, ReuseToml, RumdlConfig, RustToolchain, TsConfig, Workflow,
     is_other_deny_toml, parse_python_version,
 };
 use crate::detection::Detection;
@@ -53,9 +53,6 @@ use crate::models::{Component, Language, slashed};
 use crate::pnpm_workspace::{PnpmWorkspacePackages, find_packages};
 use crate::prettier_configs::{NestedPrettierConfigs, find_nested_configs};
 use crate::release::Release;
-
-/// The file name of markdownlint-cli2's configuration, at the root of the project.
-pub(crate) const MARKDOWNLINT_CLI2_CONFIG: &str = ".markdownlint-cli2.jsonc";
 
 /// The file name of the CI workflow in `.github/workflows/`.
 pub(crate) const CI_WORKFLOW: &str = "ci.yaml";
@@ -124,17 +121,17 @@ pub(crate) struct ProjectContext {
     cargo_config: OnceLock<ConfigStatus<CargoConfig>>,
     devbox: OnceLock<ConfigStatus<DevboxConfig>>,
     license_files: OnceLock<Arc<LicenseFiles>>,
-    markdownlint_cli2: OnceLock<ConfigStatus<MarkdownlintCli2Config>>,
     norms: OnceLock<ConfigStatus<NormsConfig>>,
     renovate: OnceLock<ConfigStatus<RenovateConfig>>,
     reuse_toml: OnceLock<ConfigStatus<ReuseToml>>,
+    rumdl: OnceLock<ConfigStatus<RumdlConfig>>,
     prek: OnceLock<ConfigStatus<PrekConfig>>,
     editorconfig: OnceLock<ConfigStatus<EditorConfig>>,
     gitattributes: OnceLock<ConfigStatus<String>>,
     claude_md: OnceLock<ConfigStatus<String>>,
     changelog: OnceLock<ConfigStatus<String>>,
     workflows: OnceLock<BTreeMap<String, ConfigStatus<Workflow>>>,
-    markdownlint_configs: OnceLock<Vec<PathBuf>>,
+    rumdl_configs: OnceLock<Vec<PathBuf>>,
     yml_files: OnceLock<Vec<PathBuf>>,
     copier_answers: OnceLock<BTreeMap<PathBuf, ConfigStatus<CopierAnswers>>>,
     release_tags: OnceLock<Vec<String>>,
@@ -152,17 +149,17 @@ impl ProjectContext {
             cargo_config: OnceLock::new(),
             devbox: OnceLock::new(),
             license_files: OnceLock::new(),
-            markdownlint_cli2: OnceLock::new(),
             norms: OnceLock::new(),
             renovate: OnceLock::new(),
             reuse_toml: OnceLock::new(),
+            rumdl: OnceLock::new(),
             prek: OnceLock::new(),
             editorconfig: OnceLock::new(),
             gitattributes: OnceLock::new(),
             claude_md: OnceLock::new(),
             changelog: OnceLock::new(),
             workflows: OnceLock::new(),
-            markdownlint_configs: OnceLock::new(),
+            rumdl_configs: OnceLock::new(),
             yml_files: OnceLock::new(),
             copier_answers: OnceLock::new(),
             release_tags: OnceLock::new(),
@@ -253,18 +250,17 @@ impl ProjectContext {
             .get_or_init(|| Arc::new(LicenseFiles::read(&self.path)))
     }
 
-    /// Parsed `.markdownlint-cli2.jsonc` (cached).
-    pub(crate) fn markdownlint_cli2(&self) -> &ConfigStatus<MarkdownlintCli2Config> {
-        self.markdownlint_cli2.get_or_init(|| {
-            parse_json5_file::<MarkdownlintCli2Config>(&self.path.join(MARKDOWNLINT_CLI2_CONFIG))
-        })
+    /// Parsed `.rumdl.toml` (cached).
+    pub(crate) fn rumdl(&self) -> &ConfigStatus<RumdlConfig> {
+        self.rumdl
+            .get_or_init(|| parse_toml_file::<RumdlConfig>(&self.path.join(RUMDL_TOML)))
     }
 
-    /// The project's markdownlint configuration files (cached), by their paths relative to the root. See
-    /// [`crate::detection::find_markdownlint_configs`].
-    pub(crate) fn markdownlint_configs(&self) -> &[PathBuf] {
-        self.markdownlint_configs
-            .get_or_init(|| crate::detection::find_markdownlint_configs(&self.path))
+    /// The configuration files rumdl reads, by their paths relative to the root (cached). See
+    /// [`crate::detection::find_rumdl_configs`].
+    pub(crate) fn rumdl_configs(&self) -> &[PathBuf] {
+        self.rumdl_configs
+            .get_or_init(|| crate::detection::find_rumdl_configs(&self.path))
     }
 
     /// The project's files with the `.yml` extension (cached), by their paths relative to the root. See

@@ -3,6 +3,9 @@
 
 pnpm-lock.yaml
 
+# Markdown, which rumdl formats
+*.md
+
 # Files formatted by other tools
 .copier-answers.yml
 .github/

@@ -36,6 +36,22 @@ and this project adheres to
 
 ### Changed
 
+- **Breaking:** Markdown is checked by rumdl rather than markdownlint-cli2, and
+  paragraphs must fill each line up to 80 columns, as rumdl's MD013 reflows them
+  in `normalize` mode, so `uvx rumdl@<version> fmt` formats Markdown as Tombi
+  formats TOML. The template renders a `.rumdl.toml`, a `rumdl-check` hook from
+  `rvben/rumdl-pre-commit`, and a `rumdl` CI job running the `rvben/rumdl`
+  action at the version in a `RUMDL_VERSION` variable, which must match the
+  hook's. The checks `rumdl-exists`, `rumdl-valid`, `rumdl-rules`,
+  `rumdl-settings`, `prek-rumdl` and `ci-rumdl` replace
+  `markdownlint-cli2-exists`, `markdownlint-cli2-valid`,
+  `markdownlint-cli2-rules`, `markdownlint-cli2-settings`, `prek-markdownlint`
+  and `ci-markdownlint`, so rename any waivers of those. To upgrade, run
+  `copier update`, delete `.markdownlint-cli2.jsonc` and any other markdownlint
+  configuration, which rumdl reads in place of its own, and run
+  `uvx rumdl@<version> fmt` to reflow the project's Markdown. Copier runs rumdl
+  on the rendered `README.md` and `AGENTS.md`, and the `.prettierignore` of a
+  TypeScript component lists `*.md`, so that Prettier leaves Markdown to rumdl.
 - `STANDARDS.md` has a section on Operating Systems in CI. A project that
   supports macOS or Windows names every operating system it supports in a
   Platform Support section of its README, and only the CI jobs whose results can

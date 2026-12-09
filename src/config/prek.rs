@@ -60,6 +60,8 @@ static RENOVATE_REPO_REV: LazyLock<Regex> = LazyLock::new(|| {
 pub(crate) struct PrekRepo {
     /// The repository URL, or `"local"` for local hooks and `"builtin"` for prek's own.
     pub repo: String,
+    /// The tag or commit of a remote repository.
+    pub rev: Option<String>,
     /// Hooks defined in this repo.
     pub hooks: Vec<PrekHook>,
 }
@@ -133,6 +135,20 @@ impl PrekConfig {
     pub(crate) fn parse(source: String) -> Result<Self, String> {
         let config: Self = toml::from_str(&source).map_err(|e| format!("Invalid TOML: {e}"))?;
         Ok(Self { source, ..config })
+    }
+
+    /// The `rev` of the remote repository on GitHub named `name` (`owner/repo`), if exactly one is configured.
+    pub(crate) fn github_rev(&self, name: &str) -> Option<&str> {
+        let url = format!("https://github.com/{name}");
+        let mut revs = self
+            .repos
+            .iter()
+            .filter(|repo| repo.repo.strip_suffix(".git").unwrap_or(&repo.repo) == url)
+            .map(|repo| repo.rev.as_deref());
+        match (revs.next(), revs.next()) {
+            (Some(rev), None) => rev,
+            _ => None,
+        }
     }
 
     /// Whether Renovate can update the `rev` of every remote repository: the shared preset's stopgap manager finds a
@@ -506,6 +522,7 @@ impl PrekConfig {
             repos: vec![PrekRepo {
                 repo: repo.to_owned(),
                 hooks,
+                ..PrekRepo::default()
             }],
             ..Self::default()
         }
@@ -557,6 +574,21 @@ mod tests {
 
     fn default_install_hook_types(toml: &str) -> Result<(), String> {
         parse(toml).check_default_install_hook_types()
+    }
+
+    #[test]
+    fn github_rev_finds_one_repositorys_rev() {
+        let config = PrekConfig::parse(
+            "[[repos]]\nrepo = \"https://github.com/rvben/rumdl-pre-commit.git\"\nrev = \"v0.3.11\"\nhooks = []\n\n\
+             [[repos]]\nrepo = \"https://github.com/a/b\"\nrev = \"v1\"\nhooks = []\n\n\
+             [[repos]]\nrepo = \"https://github.com/a/b\"\nrev = \"v2\"\nhooks = []\n"
+                .to_owned(),
+        )
+        .unwrap();
+        assert_eq!(config.github_rev("rvben/rumdl-pre-commit"), Some("v0.3.11"));
+        // Two revs of one repository, or none, give no answer.
+        assert_eq!(config.github_rev("a/b"), None);
+        assert_eq!(config.github_rev("c/d"), None);
     }
 
     #[test]
@@ -835,7 +867,7 @@ mod tests {
     }
 
     fn commit_hook(toml: &str) -> Result<(), Issue> {
-        parse(toml).check_commit_hook("markdownlint-cli2")
+        parse(toml).check_commit_hook("rumdl-check")
     }
 
     #[test]
@@ -868,13 +900,13 @@ mod tests {
     #[test]
     fn commit_hooks_are_found_by_id() {
         assert_eq!(
-            local(r#"[{id = "markdownlint-cli2", entry = "markdownlint"}]"#)
-                .check_commit_hook("markdownlint-cli2"),
+            local(r#"[{id = "rumdl-check", entry = "rumdl check"}]"#)
+                .check_commit_hook("rumdl-check"),
             Ok(())
         );
         assert_eq!(
             commit_hook("repos = []\n"),
-            Err(Issue::fail("No markdownlint-cli2 hook"))
+            Err(Issue::fail("No rumdl-check hook"))
         );
     }
 
@@ -882,7 +914,7 @@ mod tests {
     fn commit_hooks_run_in_the_pre_commit_stage() {
         let hook = |stages: &str, default_stages: &str| {
             commit_hook(&format!(
-                "{default_stages}repos = [{{repo = \"local\", hooks = [{{id = \"markdownlint-cli2\"{stages}}}]}}]\n"
+                "{default_stages}repos = [{{repo = \"local\", hooks = [{{id = \"rumdl-check\"{stages}}}]}}]\n"
             ))
         };
         for (stages, default_stages) in [
@@ -912,7 +944,7 @@ mod tests {
             assert_eq!(
                 hook(stages, default_stages),
                 Err(Issue::warn(
-                    "The markdownlint-cli2 hook doesn't run in the pre-commit stage"
+                    "The rumdl-check hook doesn't run in the pre-commit stage"
                 )),
                 "{stages} {default_stages}"
             );
@@ -929,7 +961,7 @@ mod tests {
             assert_eq!(
                 hook(stages, default_stages),
                 Err(Issue::fail(
-                    "The markdownlint-cli2 hook runs only in the manual stage, so it never runs on its own"
+                    "The rumdl-check hook runs only in the manual stage, so it never runs on its own"
                 )),
                 "{stages} {default_stages}"
             );
@@ -983,9 +1015,9 @@ rev = "v1.11.2"
 repo = "https://github.com/tombi-toml/tombi-pre-commit"
 
 [[repos]]
-repo = "https://github.com/DavidAnson/markdownlint-cli2"
+repo = "https://github.com/rvben/rumdl-pre-commit"
 # Markdown
-rev = "v0.24.1"
+rev = "v0.3.11"
 
 [[repos]]
 repo = "https://github.com/zizmorcore/zizmor-pre-commit" # zizmor
@@ -1001,7 +1033,7 @@ rev = "v6.3.0"
 "#
             ),
             missed(
-                "https://github.com/tombi-toml/tombi-pre-commit, https://github.com/DavidAnson/markdownlint-cli2, \
+                "https://github.com/tombi-toml/tombi-pre-commit, https://github.com/rvben/rumdl-pre-commit, \
                  https://github.com/zizmorcore/zizmor-pre-commit, https://github.com/compilerla/conventional-pre-commit"
             )
         );
@@ -1074,17 +1106,17 @@ id = "other"
     #[test]
     fn a_hook_in_manual_and_another_stage_still_runs() {
         assert_eq!(
-            local(r#"[{id = "markdownlint-cli2", stages = ["manual", "pre-push"]}]"#)
-                .check_commit_hook("markdownlint-cli2"),
+            local(r#"[{id = "rumdl-check", stages = ["manual", "pre-push"]}]"#)
+                .check_commit_hook("rumdl-check"),
             Err(Issue::warn(
-                "The markdownlint-cli2 hook doesn't run in the pre-commit stage"
+                "The rumdl-check hook doesn't run in the pre-commit stage"
             ))
         );
         assert_eq!(
             local(
-                r#"[{id = "markdownlint-cli2", stages = ["manual"]}, {id = "markdownlint-cli2", stages = ["pre-commit"]}]"#
+                r#"[{id = "rumdl-check", stages = ["manual"]}, {id = "rumdl-check", stages = ["pre-commit"]}]"#
             )
-            .check_commit_hook("markdownlint-cli2"),
+            .check_commit_hook("rumdl-check"),
             Ok(())
         );
     }
@@ -1093,11 +1125,11 @@ id = "other"
     fn a_manual_hook_beside_one_in_another_stage_still_runs() {
         assert_eq!(
             local(
-                r#"[{id = "markdownlint-cli2", stages = ["manual"]}, {id = "markdownlint-cli2", stages = ["pre-push"]}]"#
+                r#"[{id = "rumdl-check", stages = ["manual"]}, {id = "rumdl-check", stages = ["pre-push"]}]"#
             )
-            .check_commit_hook("markdownlint-cli2"),
+            .check_commit_hook("rumdl-check"),
             Err(Issue::warn(
-                "The markdownlint-cli2 hook doesn't run in the pre-commit stage"
+                "The rumdl-check hook doesn't run in the pre-commit stage"
             ))
         );
     }

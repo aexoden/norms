@@ -7,14 +7,14 @@
 use std::path::Path;
 use std::sync::LazyLock;
 
-use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
+use ignore::gitignore::{Gitignore, GitignoreBuilder};
 use regex::Regex;
 
 use crate::checks::{python, rust};
 use crate::config::{
-    AttributeState, DevboxConfig, EditorConfig, MarkdownlintCli2Config, SHARED_PRESET, attribute,
+    AttributeState, DevboxConfig, EditorConfig, RUMDL_TOML, RumdlConfig, SHARED_PRESET, attribute,
 };
-use crate::context::{ComponentContext, ConfigStatus, MARKDOWNLINT_CLI2_CONFIG, ProjectContext};
+use crate::context::{ComponentContext, ConfigStatus, ProjectContext};
 use crate::models::Language;
 use crate::models::slashed;
 use crate::release::section_headings;
@@ -761,61 +761,72 @@ pub(crate) fn check_copier_answers(ctx: &ProjectContext, report: &mut Report) {
 // Markdown
 //
 
-/// Check `.markdownlint-cli2.jsonc`, the markdownlint configuration that the hook and the CI action share.
-pub(crate) fn check_markdownlint(ctx: &ProjectContext, report: &mut Report) {
-    let Some(config) = report.require_parsed(
-        "markdownlint-cli2",
-        MARKDOWNLINT_CLI2_CONFIG,
-        ctx.markdownlint_cli2(),
-    ) else {
+/// Check `.rumdl.toml`, the rumdl configuration that the hook and the CI action share.
+pub(crate) fn check_rumdl(ctx: &ProjectContext, report: &mut Report) {
+    let Some(config) = report.require_parsed("rumdl", RUMDL_TOML, ctx.rumdl()) else {
         return;
     };
 
-    let unread = other_markdownlint_configs(ctx, config);
+    let unread = other_rumdl_configs(ctx, config);
     report.should(
-        "markdownlint-cli2-rules",
-        format!("{MARKDOWNLINT_CLI2_CONFIG}: every default rule enabled"),
+        "rumdl-rules",
+        format!("{RUMDL_TOML}: every default rule enabled"),
         unread.clone().and_then(|()| config.check_rules()),
     );
     report.should(
-        "markdownlint-cli2-settings",
-        format!("{MARKDOWNLINT_CLI2_CONFIG}: dash lists, 80 columns, repeated headings under different parents"),
+        "rumdl-settings",
+        format!(
+            "{RUMDL_TOML}: dash lists, paragraphs filled to 80 columns, repeated headings under different parents"
+        ),
         unread.and_then(|()| config.check_settings()),
     );
 }
 
-/// Whether `.markdownlint-cli2.jsonc` is the project's only markdownlint configuration. markdownlint-cli2 would use
-/// any other: a `.markdownlint.*` file beside it in place of its `config`, and the files in a subdirectory for the
-/// files there. Those in directories whose Markdown files its `ignores` patterns match apply to no file it lints, so
-/// they don't count.
-fn other_markdownlint_configs(
-    ctx: &ProjectContext,
-    config: &MarkdownlintCli2Config,
-) -> Result<(), String> {
-    let mut ignores = GlobSetBuilder::new();
-    for pattern in config.ignores() {
-        if let Ok(glob) = GlobBuilder::new(pattern.trim_start_matches("./"))
-            .literal_separator(true)
-            .build()
-        {
-            ignores.add(glob);
-        }
+/// The directory whose Markdown files the rumdl configuration file at `path` applies to: its own, or for a
+/// `.config/rumdl.toml`, the one holding `.config`.
+fn rumdl_config_dir(path: &Path) -> &Path {
+    let dir = path.parent().unwrap_or_else(|| Path::new(""));
+    if dir.file_name().is_some_and(|name| name == ".config") && path.ends_with("rumdl.toml") {
+        dir.parent().unwrap_or_else(|| Path::new(""))
+    } else {
+        dir
     }
-    let ignores = ignores.build().unwrap_or_else(|_| GlobSet::empty());
+}
+
+/// Whether `.rumdl.toml` is the only configuration rumdl reads. rumdl would use any other in a subdirectory, its own or
+/// markdownlint's, in place of `.rumdl.toml` for the files there; one beside it is ignored, but would take over if
+/// `.rumdl.toml` were removed. A config applies to the Markdown files of its directory, whether or not `exclude` matches
+/// the config itself, so it counts unless a Markdown file beside it would be excluded. rumdl matches `exclude` as Git
+/// matches `.gitignore`, except that it anchors a leading `./`.
+///
+/// rumdl lets one of its own configs in an excluded directory override `exclude` when every file it is given is in that
+/// directory, as a commit touching only those files would make the hook do. That edge is left out.
+fn other_rumdl_configs(ctx: &ProjectContext, config: &RumdlConfig) -> Result<(), String> {
+    let mut exclude = GitignoreBuilder::new("");
+    for pattern in config.exclude() {
+        let pattern = pattern
+            .strip_prefix("./")
+            .map_or_else(|| pattern.to_owned(), |rest| format!("/{rest}"));
+        // A pattern rumdl couldn't read either excludes nothing.
+        drop(exclude.add_line(None, &pattern));
+    }
+    let exclude = exclude.build().unwrap_or_else(|_| Gitignore::empty());
     let others: Vec<_> = ctx
-        .markdownlint_configs()
+        .rumdl_configs()
         .iter()
-        .filter(|path| path.as_os_str() != MARKDOWNLINT_CLI2_CONFIG)
-        // A config applies to the Markdown files of its directory, whether or not `ignores` matches the config itself, so
-        // it counts unless a Markdown file beside it would be ignored.
-        .filter(|path| !ignores.is_match(path.with_file_name("file.md")))
+        .filter(|path| path.as_os_str() != RUMDL_TOML)
+        .filter(|path| {
+            !exclude
+                .matched_path_or_any_parents(rumdl_config_dir(path).join("file.md"), false)
+                .is_ignore()
+        })
         .map(|path| slashed(path))
         .collect();
     if others.is_empty() {
         Ok(())
     } else {
         Err(format!(
-            "Other markdownlint configuration that norms doesn't read: {}",
+            "Other configuration that rumdl reads but norms doesn't: {}",
             others.join(", ")
         ))
     }
@@ -1175,7 +1186,7 @@ mod tests {
         let standard = "root = true\n\n[*]\ncharset = utf-8\nend_of_line = lf\nindent_style = space\nindent_size = 4\n\
                         insert_final_newline = true\ntrim_trailing_whitespace = true\n\n[*.{yml,yaml,json,jsonc,toml}]\nindent_size = 2\n";
         assert_eq!(results(standard, &[]), []);
-        // JSONC files, such as .markdownlint-cli2.jsonc, are indented as JSON files are.
+        // JSONC files are indented as JSON files are.
         assert_eq!(
             results(&standard.replace("json,jsonc", "json"), &[]),
             [(

@@ -10,7 +10,6 @@ mod devbox;
 mod editorconfig;
 mod gitattributes;
 mod javascript;
-mod markdownlint;
 mod norms;
 mod packagejson;
 mod pnpmworkspace;
@@ -21,6 +20,7 @@ mod python_version;
 mod release_age;
 mod renovate;
 mod reuse;
+mod rumdl;
 mod rust_toolchain;
 mod tsconfig;
 mod workflow;
@@ -33,7 +33,6 @@ pub(crate) use deny::{DENY_TOML, DenyToml, OTHER_DENY_TOMLS, is_other_deny_toml}
 pub(crate) use devbox::DevboxConfig;
 pub(crate) use editorconfig::EditorConfig;
 pub(crate) use gitattributes::{AttributeState, GIT_ARCHIVAL, attribute, sets_attribute};
-pub(crate) use markdownlint::MarkdownlintCli2Config;
 pub(crate) use norms::{NormsConfig, Waiver};
 pub(crate) use packagejson::{PackageJson, check_dev_engine};
 pub(crate) use pnpmworkspace::PnpmWorkspace;
@@ -49,6 +48,7 @@ pub(crate) use python_version::{
 pub(crate) use release_age::check_release_age_value;
 pub(crate) use renovate::{RenovateConfig, SHARED_PRESET};
 pub(crate) use reuse::ReuseToml;
+pub(crate) use rumdl::{RUMDL_TOML, RumdlConfig};
 pub(crate) use rust_toolchain::RustToolchain;
 pub(crate) use tsconfig::{TsCompilerOptions, TsConfig};
 pub(crate) use workflow::{

@@ -127,14 +127,15 @@ as `AGENTS.md` describes.
   stage and its `norms-verify` hook without `--deny-warnings`, and among remote
   and local hooks whose IDs or aliases collide, some have aliases of their own
   and some can't be selected alone. None of its hooks has a priority.
-- `markdown` breaks the Markdown standards: its `.markdownlint-cli2.jsonc` names
-  rules by alias and tag, turns some off and lets others only warn, and sets
-  other options than the standard's; its markdownlint-cli2 hook has another ID,
-  and its CI action lints only the root's files. Its `CLAUDE.md` names
-  `AGENTS.md` beside it, but only in prose and a code span, which don't import
-  it. Its `SECURITY.md` is in `.github/` rather than at the root, and its
-  `CHANGELOG.md` starts with a release rather than `[Unreleased]`, which appears
-  only in a code block above it.
+- `markdown` breaks the Markdown standards: its `.rumdl.toml` names rules by
+  name and in lower case, turns some off globally, by rule and for some files,
+  and sets other options than the standard's; its rumdl hook fixes files rather
+  than only checking them, and its CI action runs `fmt-check` on `docs` alone at
+  an older rumdl than its hook's. Its `CLAUDE.md` names `AGENTS.md` beside it,
+  but only in prose and a code span, which don't import it. Its `SECURITY.md` is
+  in `.github/` rather than at the root, and its `CHANGELOG.md` starts with a
+  release rather than `[Unreleased]`, which appears only in a code block above
+  it.
 - `versioning` has Python components in subdirectories, checked against the
   versioning standards: one that conforms but lacks the `raw-options` a
   component below the root needs, one with a static version and another build

@@ -20,7 +20,7 @@ fail  gitattributes-exists  .gitattributes: exists
 fail  editorconfig-exists  .editorconfig: exists
       File not found
 pass  yaml-extension  YAML files use .yaml
-fail  markdownlint-cli2-exists  .markdownlint-cli2.jsonc: exists
+fail  rumdl-exists  .rumdl.toml: exists
       File not found
 pass  prek-config-exists  prek.toml: exists
 pass  prek-config-valid  prek.toml: valid
@@ -36,8 +36,8 @@ fail  prek-builtin-hooks  prek: the common hooks from prek's builtin repo
       Missing: check-added-large-files, check-case-conflict, check-illegal-windows-names, check-merge-conflict, check-symlinks, check-toml, check-vcs-permalinks, check-yaml, detect-private-key, end-of-file-fixer, trailing-whitespace
 fail  prek-reuse  prek: reuse hook
       No reuse hook
-fail  prek-markdownlint  prek: markdownlint-cli2 hook
-      No markdownlint-cli2 hook
+fail  prek-rumdl  prek: rumdl-check hook (checks only, as .rumdl.toml configures it)
+      No rumdl-check hook
 fail  prek-tombi  prek: tombi-format hook (with --check)
       No tombi-format hook
 fail  prek-conventional-pre-commit  prek: conventional-pre-commit hook (commit-msg stage, recognized types)
@@ -64,8 +64,8 @@ warn  workflow-tool-versions  CI: ci.yaml: Renovate can update every tool versio
       Versions written inline, which Renovate doesn't update: prek (prek@0.5.10) (pin each in a _VERSION variable under a # renovate: comment)
 fail  ci-reuse  CI: REUSE compliance
       No step uses fsfe/reuse-action
-fail  ci-markdownlint  CI: Markdown linting (every file)
-      No step uses DavidAnson/markdownlint-cli2-action
+fail  ci-rumdl  CI: Markdown linting with rumdl (check, every file, the hook's version)
+      No step uses rvben/rumdl
 fail  ci-tombi  CI: TOML formatting
 fail  ci-zizmor  CI: zizmor (pedantic)
       No step uses zizmorcore/zizmor-action

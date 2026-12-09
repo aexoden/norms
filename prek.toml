@@ -74,11 +74,11 @@ id = "reuse"
 
 # Markdown
 [[repos]]
-repo = "https://github.com/DavidAnson/markdownlint-cli2"
-rev = "v0.24.2"
+repo = "https://github.com/rvben/rumdl-pre-commit"
+rev = "v0.3.11"
 
 [[repos.hooks]]
-id = "markdownlint-cli2"
+id = "rumdl-check"
 priority = "check"
 
 # TOML

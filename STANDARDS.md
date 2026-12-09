@@ -263,44 +263,58 @@ root:
 
 ### Markdown
 
-Markdown files are checked by
-[markdownlint-cli2](https://github.com/DavidAnson/markdownlint-cli2), in both
-the Git hooks and CI. The standard `.markdownlint-cli2.jsonc` enables every
-default rule, each as an error rather than a warning, requires dashes for
-unordered lists, wraps prose and headings at 80 columns (tables and code blocks
-are exempt, since wrapping would break them) and allows repeated headings under
-different parents:
+Markdown files are checked by [rumdl](https://github.com/rvben/rumdl), in both
+the Git hooks and CI. The standard `.rumdl.toml` leaves every default rule on,
+requires dashes for unordered lists, checks prose and headings at 80 columns
+(tables and code blocks are exempt, since wrapping would break them), and allows
+repeated headings under different parents. Its MD013 also reflows paragraphs in
+`normalize` mode, so a paragraph fills each line up to 80 columns, and one
+wrapped any other way fails the check until rumdl reflows it:
 
-```jsonc
-{
-  "config": {
-    "default": true,
+```toml
+# MD004 - Unordered list style
+[MD004]
+style = "dash"
 
-    // MD004 - Unordered list style
-    "MD004": {
-      "style": "dash",
-    },
+# MD013 - Line length, with paragraphs reflowed to fill each line
+[MD013]
+line-length = 80
+tables = false
+code-blocks = false
+reflow = true
+reflow-mode = "normalize"
 
-    // MD013 - Line length
-    "MD013": {
-      "line_length": 80,
-      "tables": false,
-      "code_blocks": false,
-    },
-
-    // MD024 - No duplicate headings
-    "MD024": {
-      "siblings_only": true,
-    },
-  },
-}
+# MD024 - No duplicate headings
+[MD024]
+siblings-only = true
 ```
 
-The configuration doesn't use `extends` or `overrides`, and there is no other
-markdownlint configuration file, such as a `.markdownlint.*`, outside the
-directories its `ignores` matches, since one would replace or override it. CI
-runs `DavidAnson/markdownlint-cli2-action` with `globs: '**/*.md'`, since the
-action otherwise checks only the files at the root.
+The hook and CI only check, so Markdown is formatted by running rumdl itself,
+`uvx rumdl@<version> fmt`, at the version `prek.toml` pins for its hook. rumdl
+won't reflow a paragraph where a line would then start with `1.`, which would
+begin a list; reword it instead. Every rule fails the check whatever its
+severity, since rumdl exits with an error on any finding.
+
+The configuration doesn't use `extends`, turn rules off with `disable`,
+`extend-disable`, `per-file-ignores` or a rule's `enabled = false`, limit the
+rules that run with `enable`, limit the files it lints with `include`, or keep
+MD013 from being fixed with `fixable` or `unfixable`. A project excludes files
+it doesn't own, such as test fixtures, with `exclude`. Neither the hook nor CI
+configures rumdl elsewhere, with options such as `--disable` or `--config`, or
+lets findings pass with `--fail-on`.
+
+There is no other configuration file that rumdl reads, since one in a
+subdirectory would replace `.rumdl.toml` for the files there: neither its own
+(`rumdl.toml`, `.config/rumdl.toml`, or `[tool.rumdl]` in a `pyproject.toml`),
+nor markdownlint's (`.markdownlint.*`, `.markdownlint-cli2.*`, `markdownlint.*`,
+or a `.markdownlintignore`). One may remain where `exclude` excludes the
+Markdown beside it.
+
+CI runs the `rvben/rumdl` action with its default `check` command on the whole
+repository and `report-type: annotations`, which annotates each finding, and
+with `version` set from a `RUMDL_VERSION` variable under a `# renovate:`
+comment, since the action otherwise installs the latest rumdl. It is the version
+of the hook's tag, since a newer rumdl may reflow paragraphs differently.
 
 ## Licensing
 
@@ -618,8 +632,8 @@ Every project runs these hooks:
 - [reuse](https://github.com/fsfe/reuse-tool): `reuse` (see
   [Licensing](#licensing)).
 
-- [markdownlint-cli2](https://github.com/DavidAnson/markdownlint-cli2):
-  `markdownlint-cli2` (see [Markdown](#markdown)).
+- [rumdl](https://github.com/rvben/rumdl-pre-commit): `rumdl-check` (see
+  [Markdown](#markdown)).
 
 - [Tombi](https://github.com/tombi-toml/tombi-pre-commit): `tombi-format`, which
   checks the formatting of every TOML file but the lock files, including the
@@ -706,12 +720,11 @@ CI runs on GitHub Actions, in two workflows:
   forms, and any `types` it lists include the default `opened`, `synchronize`
   and `reopened`, since the ruleset waits for the gate job, and a workflow that
   doesn't run blocks the pull request.
-- **Jobs**: most hooks have a job of their own, named after the hook ID
-  (`markdownlint` and `tombi` for `markdownlint-cli2` and `tombi-format`). A
-  `prek` job runs the rest, such as the builtin hooks, with
-  `prek run --all-files --show-diff-on-failure`, and lists the hooks that have
-  their own jobs in `PREK_SKIP`. It installs prek with `taiki-e/install-action`
-  at a pinned version.
+- **Jobs**: most hooks have a job of their own, named after the hook ID (`rumdl`
+  and `tombi` for `rumdl-check` and `tombi-format`). A `prek` job runs the rest,
+  such as the builtin hooks, with `prek run --all-files --show-diff-on-failure`,
+  and lists the hooks that have their own jobs in `PREK_SKIP`. It installs prek
+  with `taiki-e/install-action` at a pinned version.
 - **Actions**: where a section names an action for a check, such as
   `zizmorcore/zizmor-action` or `EmbarkStudios/cargo-deny-action`, CI uses it
   rather than running the tool itself. Toolchains are installed with each
@@ -749,9 +762,9 @@ The `norms-verify` job runs the norms that the hook's `rev` pins:
   [Operating Systems](#operating-systems) lists run on more than one operating
   system.
 - Jobs that install nothing and run a single action or shell step besides the
-  checkout (the gate job, markdownlint and zizmor) run on `ubuntu-slim`, as does
-  the Tombi job, whose setup only downloads a prebuilt binary. Jobs that install
-  a toolchain or other tools run on `ubuntu-latest`, or on each runner of an OS
+  checkout (the gate job, rumdl and zizmor) run on `ubuntu-slim`, as does the
+  Tombi job, whose setup only downloads a prebuilt binary. Jobs that install a
+  toolchain or other tools run on `ubuntu-latest`, or on each runner of an OS
   matrix, as do those using a Docker-based action, which `ubuntu-slim` can't
   run.
 - Every job sets `timeout-minutes`: 30 for jobs that compile, type check or run
@@ -833,7 +846,7 @@ pytest:
 - Every other job stays on Linux, since its result can't depend on where it
   runs: formatting, lock files and cargo-deny; Ruff, ESLint and `tsc`, which
   check every branch alike; `vite-build`; the `prek` and `norms-verify` jobs,
-  markdownlint, Tombi, zizmor and the gate job; `audit.yaml`; and the `msrv` and
+  rumdl, Tombi, zizmor and the gate job; `audit.yaml`; and the `msrv` and
   `pytest-min-python` jobs, which test the oldest toolchain a library supports,
   not the platform.
 - `fail-fast: false` lets each operating system finish, since a failure on one
@@ -1550,8 +1563,9 @@ subdirectories:
 
 [prettier-plugin-packagejson](https://github.com/matzkoh/prettier-plugin-packagejson)
 sorts `package.json`'s fields, scripts and dependencies. Every component has a
-`.prettierignore`, which lists `pnpm-lock.yaml`, since pnpm writes it. In a
-subdirectory, where Prettier doesn't read the root `.gitignore`, it also lists
+`.prettierignore`, which lists `pnpm-lock.yaml`, since pnpm writes it, and
+`*.md`, since rumdl formats Markdown and Prettier would wrap it differently. In
+a subdirectory, where Prettier doesn't read the root `.gitignore`, it also lists
 build output (`dist/`) and coverage reports (`coverage/`).
 
 Use [ESLint](https://eslint.org/) for linting, configured in `eslint.config.ts`

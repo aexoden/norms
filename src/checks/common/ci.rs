@@ -11,7 +11,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde_json::Value;
 
-use super::prek::tombi_format_run;
+use super::prek::{rumdl_command_issues, tombi_format_run};
 use crate::config::{
     Command, FormatterRun, GATE_JOB, GATE_NAME, PrekConfig, Workflow, WorkflowJob, WorkflowStep,
     commands, is_assignment, is_program, program_args, program_name,
@@ -20,44 +20,135 @@ use crate::context::{AUDIT_WORKFLOW, CI_WORKFLOW, ConfigStatus, ProjectContext};
 use crate::report::{Issue, Outcome, Report, file_exists};
 
 //
-// markdownlint
+// rumdl
 //
 
-/// The globs that lint every Markdown file in the project, rather than only those at its root.
-const MARKDOWN_GLOBS: [&str; 2] = ["**/*.md", "**/*.{md,markdown}"];
+/// The action that runs rumdl in CI.
+const RUMDL_ACTION: &str = "rvben/rumdl";
 
-/// The action that runs markdownlint-cli2 in CI.
-const MARKDOWNLINT_ACTION: &str = "DavidAnson/markdownlint-cli2-action";
+/// The repository of rumdl's hook, tagged with each rumdl release.
+const RUMDL_HOOK_REPO: &str = "rvben/rumdl-pre-commit";
 
-/// Whether `workflow` runs markdownlint-cli2 on every Markdown file: a [`MARKDOWNLINT_ACTION`] step whose `globs`
-/// include `**/*.md`, since the action otherwise lints only the files at the root. With no such step, a step running
-/// markdownlint-cli2 itself warns.
-fn markdownlint_in_ci(workflow: &Workflow) -> Result<(), Issue> {
-    let mut steps = workflow.steps_using(MARKDOWNLINT_ACTION).peekable();
-    if steps.peek().is_none() {
-        return Err(
-            workflow.missing_action(MARKDOWNLINT_ACTION, "markdownlint-cli2", |words| {
-                words
-                    .iter()
-                    .any(|word| is_program(word, "markdownlint-cli2"))
-            }),
-        );
+/// The `path` values that lint the whole repository: the action's default, the workspace, written out or not.
+const WHOLE_REPOSITORY: [&str; 3] = ["", ".", "${{ github.workspace }}"];
+
+/// What keeps a [`RUMDL_ACTION`] step from checking every Markdown file as the hook does: a command other than its
+/// default, `check`, since `fmt` rewrites files and `fmt-check` misses what it can't fix; installing rumdl only;
+/// letting findings pass; a `path` short of the whole repository; another `config` than `.rumdl.toml`, or `args`
+/// that `rumdl check` takes as [`rumdl_command_issues`] tells; or no pinned `version`, which installs the latest
+/// rumdl.
+fn rumdl_step_issues(
+    workflow: &Workflow,
+    job: &WorkflowJob,
+    step: &WorkflowStep,
+    hook_version: Option<&str>,
+) -> Vec<String> {
+    let mut issues = Vec::new();
+    if let Some(command) = step.input("command").filter(|command| command != "check") {
+        issues.push(format!("The rumdl action runs {command}, not check"));
     }
+    if step
+        .input("install-only")
+        .is_some_and(|only| only == "true")
+    {
+        issues.push("The rumdl action only installs rumdl".to_owned());
+    }
+    if step
+        .input("fail-on-error")
+        .is_some_and(|fail| fail == "false")
+    {
+        issues.push("The rumdl action doesn't fail on what it finds".to_owned());
+    }
+    if let Some(path) = step
+        .input("path")
+        .filter(|path| !WHOLE_REPOSITORY.contains(&path.trim()))
+    {
+        issues.push(format!("rumdl lints only {}", path.trim()));
+    }
+    if let Some(config) = step
+        .input("config")
+        .filter(|config| !["", ".rumdl.toml", "./.rumdl.toml"].contains(&config.trim()))
+    {
+        issues.push(format!(
+            "The rumdl action reads {}, not .rumdl.toml",
+            config.trim()
+        ));
+    }
+    if let Some(args) = step.input("args") {
+        match shlex::split(&args) {
+            Some(args) => issues.extend(rumdl_command_issues(
+                &args.iter().map(String::as_str).collect::<Vec<_>>(),
+            )),
+            None => issues.push("The rumdl action's args have unbalanced quotes".to_owned()),
+        }
+    }
+    match step
+        .input("version")
+        .filter(|version| !version.trim().is_empty())
+    {
+        None => {
+            issues.push(
+                "The rumdl action installs the latest rumdl, not a pinned version".to_owned(),
+            );
+        }
+        Some(version) => {
+            if let (Some(version), Some(hook)) =
+                (rumdl_version(workflow, job, step, &version), hook_version)
+                && version != hook
+            {
+                issues.push(format!(
+                    "The rumdl action installs rumdl {version}, but the rumdl-check hook runs {hook}"
+                ));
+            }
+        }
+    }
+    issues
+}
 
-    if steps.any(|step| {
-        let separator = step.input("separator");
-        let separator = separator.as_deref().unwrap_or("\n");
-        step.input("globs").is_some_and(|globs| {
-            globs
-                .split(separator)
-                .any(|glob| MARKDOWN_GLOBS.contains(&glob.trim()))
+/// The rumdl version that the action's `version` input, `version`, names: the version itself, or one from an
+/// environment variable as `${{ env.NAME }}`. Any other expression gives a version that can't be read.
+fn rumdl_version(
+    workflow: &Workflow,
+    job: &WorkflowJob,
+    step: &WorkflowStep,
+    version: &str,
+) -> Option<String> {
+    let version = version.trim();
+    let version = match version
+        .strip_prefix("${{")
+        .and_then(|rest| rest.strip_suffix("}}"))
+    {
+        Some(expression) => {
+            let name = expression.trim().strip_prefix("env.")?;
+            workflow.env(job, step, name)?.trim().to_owned()
+        }
+        None if version.contains("${{") => return None,
+        None => version.to_owned(),
+    };
+    Some(version.strip_prefix('v').unwrap_or(&version).to_owned())
+}
+
+/// Whether `workflow` runs rumdl as the hook does: a [`RUMDL_ACTION`] step without any of [`rumdl_step_issues`],
+/// installing the rumdl of the `rumdl-check` hook's tag, `hook_version`, where both can be read. A newer rumdl may
+/// reflow paragraphs differently, failing in CI what the hook passed. With no such step, a step running rumdl itself
+/// warns.
+fn rumdl_in_ci(workflow: &Workflow, hook_version: Option<&str>) -> Result<(), Issue> {
+    let issues: Vec<_> = workflow
+        .jobs
+        .values()
+        .flat_map(|job| {
+            job.steps_using(RUMDL_ACTION)
+                .map(move |step| rumdl_step_issues(workflow, job, step, hook_version))
         })
-    }) {
-        Ok(())
-    } else {
-        Err(Issue::warn(
-            "markdownlint-cli2 doesn't lint '**/*.md', so it checks only the files at the root",
-        ))
+        .collect();
+    if issues.is_empty() {
+        return Err(workflow.missing_action(RUMDL_ACTION, "rumdl", |words| {
+            words.iter().any(|word| is_program(word, "rumdl"))
+        }));
+    }
+    match issues.first() {
+        Some(first) if !issues.iter().any(Vec::is_empty) => Err(Issue::warn(first.join("; "))),
+        _ => Ok(()),
     }
 }
 
@@ -286,10 +377,7 @@ fn skip_assignment(word: &str) -> Option<&str> {
 }
 
 /// The hooks whose jobs in `ci.yaml` may have other IDs than theirs: the job each of them gets in the standards.
-const HOOK_JOBS: [(&str, &str); 2] = [
-    ("markdownlint-cli2", "markdownlint"),
-    ("tombi-format", "tombi"),
-];
+const HOOK_JOBS: [(&str, &str); 2] = [("rumdl-check", "rumdl"), ("tombi-format", "tombi")];
 
 /// The hooks of `config` that run in `stage` and have a job of their own in `workflow`, other than `job_id`, as each
 /// one's alias or ID, that `skip`, a comma-separated list of hook IDs and aliases as prek reads `PREK_SKIP`, doesn't
@@ -1268,9 +1356,15 @@ pub(crate) fn check_github_actions(ctx: &ProjectContext, report: &mut Report) {
 fn check_ci_workflow(ctx: &ProjectContext, workflow: &Workflow, report: &mut Report) {
     report.check("ci-reuse", "CI: REUSE compliance", reuse_in_ci(workflow));
     report.check(
-        "ci-markdownlint",
-        "CI: Markdown linting (every file)",
-        markdownlint_in_ci(workflow),
+        "ci-rumdl",
+        "CI: Markdown linting with rumdl (check, every file, the hook's version)",
+        rumdl_in_ci(
+            workflow,
+            ctx.prek()
+                .as_ref_ok()
+                .and_then(|prek| prek.github_rev(RUMDL_HOOK_REPO))
+                .map(|rev| rev.strip_prefix('v').unwrap_or(rev)),
+        ),
     );
     report.must(
         "ci-tombi",
@@ -1326,9 +1420,9 @@ fn check_ci_workflow(ctx: &ProjectContext, workflow: &Workflow, report: &mut Rep
 }
 
 /// The actions of the jobs that install nothing, each of which is the whole job apart from checking out the
-/// repository: markdownlint's and zizmor's, and Tombi's setup action, which downloads a prebuilt binary.
+/// repository: rumdl's and zizmor's, which download prebuilt binaries, and Tombi's setup action, which does too.
 const LIGHT_ACTIONS: [&str; 3] = [
-    "DavidAnson/markdownlint-cli2-action",
+    "rvben/rumdl",
     "tombi-toml/setup-tombi",
     "zizmorcore/zizmor-action",
 ];
@@ -1693,7 +1787,7 @@ hooks = [
   {id = "clippy"},
   {id = "cargo-test"},
   {id = "ruff-check", alias = "ruff-check-api"},
-  {id = "markdownlint-cli2"},
+  {id = "rumdl-check"},
   {id = "tombi-format"},
   {id = "check-yaml"},
   {id = "conventional-pre-commit", stages = ["commit-msg"]},
@@ -1714,7 +1808,7 @@ jobs:
   clippy: {{}}
   cargo-test: {{}}
   ruff-check-api: {{}}
-  markdownlint: {{}}
+  rumdl: {{}}
   tombi: {{}}
   conventional-pre-commit: {{}}
 "
@@ -1723,15 +1817,15 @@ jobs:
         assert_eq!(
             skip(
                 prek,
-                &workflow("\"cargo-test, clippy,ruff-check,markdownlint-cli2,tombi-format\"")
+                &workflow("\"cargo-test, clippy,ruff-check,rumdl-check,tombi-format\"")
             ),
             Some(Ok(()))
         );
         assert_eq!(
-            skip(prek, &workflow("cargo-test,markdownlint,tombi-format")),
+            skip(prek, &workflow("cargo-test,rumdl,tombi-format")),
             Some(Err(
                 "PREK_SKIP in prek doesn't list these hooks, which have jobs of their own: clippy, \
-                 ruff-check-api, markdownlint-cli2"
+                 ruff-check-api, rumdl-check"
                     .to_owned()
             ))
         );
@@ -1922,8 +2016,8 @@ repos = [{repo = "local", hooks = [{id = "clippy", stages = ["pre-commit", "push
         let light = |id: &str, yaml: &str| is_light_job(id, &serde_saphyr::from_str(yaml).unwrap());
         assert!(light(GATE_JOB, "steps:\n  - run: exit 1\n"));
         assert!(light(
-            "markdownlint",
-            "steps:\n  - uses: actions/checkout@v6\n  - uses: DavidAnson/markdownlint-cli2-action@v23\n"
+            "rumdl",
+            "steps:\n  - uses: actions/checkout@v6\n  - uses: rvben/rumdl@v0\n"
         ));
         assert!(light(
             "tombi",
@@ -1941,8 +2035,8 @@ repos = [{repo = "local", hooks = [{id = "clippy", stages = ["pre-commit", "push
 
         assert!(!light("lint", "steps:\n  - uses: actions/checkout@v6\n"));
         assert!(!light(
-            "markdownlint",
-            "services: {db: {image: postgres}}\nsteps:\n  - uses: DavidAnson/markdownlint-cli2-action@v23\n"
+            "rumdl",
+            "services: {db: {image: postgres}}\nsteps:\n  - uses: rvben/rumdl@v0\n"
         ));
         assert!(!light(
             "zizmor",
@@ -1958,8 +2052,8 @@ repos = [{repo = "local", hooks = [{id = "clippy", stages = ["pre-commit", "push
             "steps:\n  - uses: tombi-toml/setup-tombi@v1\n  - run: tombi format --check && cargo fmt --check\n"
         ));
         assert!(!light(
-            "markdownlint",
-            "steps:\n  - uses: actions/setup-node@v6\n  - uses: DavidAnson/markdownlint-cli2-action@v23\n"
+            "rumdl",
+            "steps:\n  - uses: actions/setup-python@v6\n  - uses: rvben/rumdl@v0\n"
         ));
     }
 
@@ -2362,74 +2456,101 @@ jobs:
         );
     }
 
-    fn markdownlint(steps: &str) -> Result<(), Issue> {
-        markdownlint_in_ci(
-            &serde_saphyr::from_str(&format!("jobs:\n  markdownlint:\n    steps:\n{steps}"))
-                .unwrap(),
+    fn rumdl(steps: &str) -> Result<(), Issue> {
+        rumdl_in_ci(
+            &serde_saphyr::from_str(&format!("jobs:\n  rumdl:\n    steps:\n{steps}")).unwrap(),
+            Some("0.3.11"),
         )
     }
 
     #[test]
-    fn markdownlint_must_lint_every_file() {
-        const ACTION: &str = "      - uses: DavidAnson/markdownlint-cli2-action@0000000000000000000000000000000000000000\n";
-        for steps in [
-            format!("{ACTION}        with:\n          globs: '**/*.md'\n"),
-            format!(
-                "{ACTION}        with:\n          globs: |\n            **/*.md\n            !vendor\n"
-            ),
-            format!(
-                "{ACTION}        with:\n          globs: 'README.md;**/*.{{md,markdown}}'\n          separator: ';'\n"
-            ),
-            // A step that lints only the root files doesn't hide one that lints them all.
-            format!("{ACTION}{ACTION}        with:\n          globs: '**/*.md'\n"),
+    fn rumdl_in_ci_runs_the_hooks_version() {
+        let check = |env: &str, version: &str, hook: Option<&str>| {
+            rumdl_in_ci(
+                &serde_saphyr::from_str(&format!(
+                    "{env}jobs:\n  rumdl:\n    steps:\n      - uses: rvben/rumdl@0000000000000000000000000000000000000000\n        with:\n          version: {version}\n"
+                ))
+                .unwrap(),
+                hook,
+            )
+        };
+        let pinned = "env:\n  RUMDL_VERSION: \"0.3.11\"\n";
+        for (env, version, hook) in [
+            (pinned, "${{ env.RUMDL_VERSION }}", Some("0.3.11")),
+            ("", "0.3.11", Some("0.3.11")),
+            ("", "v0.3.11", Some("0.3.11")),
+            // A version that can't be read, or no hook to compare with, isn't compared.
+            ("", "${{ env.RUMDL_VERSION }}", Some("0.4.0")),
+            ("", "${{ vars.RUMDL_VERSION }}", Some("0.4.0")),
+            (pinned, "${{ env.RUMDL_VERSION }}", None),
         ] {
-            assert_eq!(markdownlint(&steps), Ok(()), "{steps}");
+            assert_eq!(check(env, version, hook), Ok(()), "{env}{version}");
+        }
+        assert_eq!(
+            check(pinned, "${{ env.RUMDL_VERSION }}", Some("0.4.0")),
+            Err(Issue::warn(
+                "The rumdl action installs rumdl 0.3.11, but the rumdl-check hook runs 0.4.0"
+            ))
+        );
+    }
+
+    #[test]
+    fn rumdl_must_check_every_file_at_a_pinned_version() {
+        const ACTION: &str = "      - uses: rvben/rumdl@0000000000000000000000000000000000000000\n";
+        const PINNED: &str = "        with:\n          version: ${{ env.RUMDL_VERSION }}\n";
+        for steps in [
+            format!("{ACTION}{PINNED}"),
+            format!(
+                "{ACTION}{PINNED}          command: check\n          path: .\n          report-type: annotations\n"
+            ),
+            format!(
+                "{ACTION}{PINNED}          path: ${{{{ github.workspace }}}}\n          config: .rumdl.toml\n          args: --output-format github\n"
+            ),
+            // A step that falls short doesn't hide one that checks everything.
+            format!("{ACTION}{ACTION}{PINNED}"),
+        ] {
+            assert_eq!(rumdl(&steps), Ok(()), "{steps}");
         }
         for (steps, issue) in [
             (
-                "      - run: echo markdownlint\n".to_owned(),
-                Issue::fail("No step uses DavidAnson/markdownlint-cli2-action"),
+                "      - run: echo lint\n".to_owned(),
+                Issue::fail("No step uses rvben/rumdl"),
             ),
-            // Running markdownlint-cli2 itself works, but isn't the template's form, so its arguments aren't read.
+            // Running rumdl itself works, but isn't the template's form, so its arguments aren't read.
             (
-                "      - run: npx markdownlint-cli2 '**/*.md'\n".to_owned(),
-                Issue::warn(
-                    "A step runs markdownlint-cli2 rather than using DavidAnson/markdownlint-cli2-action",
-                ),
-            ),
-            (
-                "      - run: pnpm exec markdownlint-cli2@0.24.0 \"*.md\"\n".to_owned(),
-                Issue::warn(
-                    "A step runs markdownlint-cli2 rather than using DavidAnson/markdownlint-cli2-action",
-                ),
-            ),
-            // The action decides, whatever another step runs.
-            (
-                format!("{ACTION}      - run: markdownlint-cli2 '**/*.md'\n"),
-                Issue::warn(
-                    "markdownlint-cli2 doesn't lint '**/*.md', so it checks only the files at the root",
-                ),
+                "      - run: uvx rumdl@0.3.11 check .\n".to_owned(),
+                Issue::warn("A step runs rumdl rather than using rvben/rumdl"),
             ),
             (
                 ACTION.to_owned(),
+                Issue::warn("The rumdl action installs the latest rumdl, not a pinned version"),
+            ),
+            (
+                format!(
+                    "{ACTION}{PINNED}          command: fmt\n          fail-on-error: false\n          path: docs\n"
+                ),
                 Issue::warn(
-                    "markdownlint-cli2 doesn't lint '**/*.md', so it checks only the files at the root",
+                    "The rumdl action runs fmt, not check; The rumdl action doesn't fail on what it finds; rumdl \
+                     lints only docs",
                 ),
             ),
             (
-                format!("{ACTION}        with:\n          globs: '*.md'\n"),
-                Issue::warn(
-                    "markdownlint-cli2 doesn't lint '**/*.md', so it checks only the files at the root",
+                format!(
+                    "{ACTION}{PINNED}          install-only: true\n      - run: rumdl check .\n"
                 ),
+                Issue::warn("The rumdl action only installs rumdl"),
             ),
             (
-                format!("{ACTION}        with:\n          globs: '**/*.md,docs'\n"),
+                format!(
+                    "{ACTION}{PINNED}          config: docs/rumdl.toml\n          args: --extend-disable MD013,MD024 --fail-on never\n"
+                ),
                 Issue::warn(
-                    "markdownlint-cli2 doesn't lint '**/*.md', so it checks only the files at the root",
+                    "The rumdl action reads docs/rumdl.toml, not .rumdl.toml; rumdl check is configured outside \
+                     .rumdl.toml with --extend-disable; rumdl check passes some findings with --fail-on never",
                 ),
             ),
         ] {
-            assert_eq!(markdownlint(&steps), Err(issue), "{steps}");
+            assert_eq!(rumdl(&steps), Err(issue), "{steps}");
         }
     }
 

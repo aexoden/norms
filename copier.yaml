@@ -31,6 +31,11 @@ _tasks:
   - command: test -f pnpm-lock.yaml || pnpm install
     working_directory: "{{ typescript_dir }}"
     when: "{{ 'typescript' in languages }}"
+  # The description may hold Markdown, such as a link, that wordwrap breaks where
+  # rumdl wouldn't, so rumdl reflows the files that include it. Only on copy: an
+  # update applies the template's changes to files the project now owns.
+  - command: uvx rumdl@{{ hook_rumdl[1:] }} fmt --no-cache README.md AGENTS.md
+    when: "{{ _copier_operation == 'copy' }}"
 
 # The rulesets and settings live in GitHub, which the template can't reach.
 _message_after_copy: |

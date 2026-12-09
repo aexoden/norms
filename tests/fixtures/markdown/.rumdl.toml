@@ -1,0 +1,18 @@
+line-length = 100
+
+[global]
+disable = ["MD033", "no-bare-urls"]
+
+# Rules by name, or in lower case, are configured too.
+[ul-style]
+style = "asterisk"
+
+[md013]
+tables = false
+reflow = true
+
+[MD041]
+enabled = false
+
+[per-file-ignores]
+"CHANGELOG.md" = ["MD024"]

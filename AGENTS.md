@@ -33,6 +33,10 @@ rendering and checking the template. Run each once:
   `prek run <hook-id> --all-files` until it passes, then commit again.
 - To check without committing, or a commit made with hooks skipped (as in a
   rebase), run `prek run --all-files`.
+- The hooks check formatting without fixing it. After editing Markdown, reflow
+  it with `uvx rumdl@<version> fmt`, and format TOML with
+  `uvx tombi@<version> format`, at the versions `prek.toml` pins. Where rumdl
+  can't reflow a paragraph because a line would start with `1.`, reword it.
 - `cargo run -- verify --deny-warnings <path>` runs this checkout's norms on a
   project, and `cargo run -- github .` checks norms' own GitHub settings.
 
@@ -103,12 +107,12 @@ cargo run -- verify --deny-warnings /tmp/demo
 - `tests/versions.rs` fails unless each action `versions.yaml` pins is pinned
   identically in `.github/workflows/`, so every template action must also be
   used by norms' own workflows.
-- A unit test in `src/config/markdownlint.rs` fails when
-  `hook_markdownlint_cli2` moves to another minor release: compare its `RULES`
-  table with the rules of the markdownlint the new release depends on, then
-  update `RULES_MARKDOWNLINT_CLI2`. Nothing catches an update of
-  `action_markdownlint_cli2` alone, whose markdownlint may differ, so review the
-  rules for that too.
+- `src/config/rumdl.rs` and `RUMDL_CONFIGS` in `src/detection.rs` follow how
+  rumdl reads its configuration (the files it looks for, `[global]` against the
+  top level, rule names in any case, option names in either case, `exclude` as
+  gitignore patterns), which nothing checks against rumdl itself. When
+  `hook_rumdl` moves to another minor release, check rumdl's changelog for
+  changes to these or to the defaults of MD004, MD013 and MD024.
 - `template/AGENTS.md.jinja` tells agents in a rendered project how to run the
   checks and what the standards ask of a change that no check catches. When
   changing a standard it covers, update it too, and keep out of it what the

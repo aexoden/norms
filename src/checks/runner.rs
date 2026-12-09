@@ -29,7 +29,7 @@ pub(crate) fn run_all_checks(ctx: &ProjectContext, report: &mut Report) {
     common::check_editorconfig(ctx, report);
     common::check_yaml_extension(ctx, report);
     common::check_copier_answers(ctx, report);
-    common::check_markdownlint(ctx, report);
+    common::check_rumdl(ctx, report);
     common::check_devbox(ctx, report);
     common::check_prek(ctx, report);
     common::check_renovate(ctx, report);
@@ -835,29 +835,37 @@ mod tests {
     }
 
     #[test]
-    fn other_markdownlint_configs_are_reported() {
+    fn other_rumdl_configs_are_reported() {
         let project = TempProject::new(None);
-        let config = r#"{
-            "config": {
-                "MD004": { "style": "dash" },
-                "MD013": { "tables": false, "code_blocks": false },
-                "MD024": { "siblings_only": true }
-            },
-            "ignores": ["{vendor,third_party}/**", "**/*.json"]
-        }"#;
-        fs::write(project.path().join(".markdownlint-cli2.jsonc"), config).unwrap();
-        for dir in ["vendor/lib", "third_party", "docs", ".github"] {
+        let config = r#"
+            exclude = ["vendor", "./third_party/**", "*.json", ".config/"]
+
+            [MD004]
+            style = "dash"
+
+            [MD013]
+            code-blocks = false
+            reflow = true
+            reflow-mode = "normalize"
+        "#;
+        fs::write(project.path().join(".rumdl.toml"), config).unwrap();
+        for dir in [
+            "vendor/lib",
+            "third_party",
+            "docs/third_party",
+            ".github",
+            "guide/.config",
+        ] {
             fs::create_dir_all(project.path().join(dir)).unwrap();
         }
+        // Configuration where `exclude` excludes the Markdown beside it, markdownlint's or rumdl's own.
         fs::write(project.path().join("vendor/lib/.markdownlint.json"), "{}").unwrap();
-        fs::write(project.path().join("third_party/.markdownlint.json"), "{}").unwrap();
+        fs::write(project.path().join("third_party/.markdownlint.yaml"), "").unwrap();
+        fs::write(project.path().join("third_party/rumdl.toml"), "").unwrap();
         let statuses = |results: &[CheckResult]| -> Vec<(String, Status, String)> {
             results
                 .iter()
-                .filter(|r| {
-                    ["markdownlint-cli2-rules", "markdownlint-cli2-settings"]
-                        .contains(&r.id.as_str())
-                })
+                .filter(|r| ["rumdl-rules", "rumdl-settings"].contains(&r.id.as_str()))
                 .map(|r| (r.id.clone(), r.status, r.message.clone()))
                 .collect()
         };
@@ -867,22 +875,25 @@ mod tests {
                 .all(|(_, status, _)| *status == Status::Pass)
         );
 
-        fs::write(project.path().join(".markdownlint.yaml"), "MD013: false\n").unwrap();
-        fs::write(project.path().join("docs/.markdownlint-cli2.jsonc"), "{}").unwrap();
-        // Ignoring a config file doesn't stop it applying to the other files of its directory.
+        fs::write(project.path().join(".markdownlint-cli2.jsonc"), "{}").unwrap();
+        // A leading ./ anchors the pattern to the root.
+        fs::write(
+            project.path().join("docs/third_party/.markdownlint.yaml"),
+            "",
+        )
+        .unwrap();
+        // Excluding a config file doesn't stop it applying to the other files of its directory.
         fs::write(project.path().join(".github/.markdownlint.json"), "{}").unwrap();
-        let message = "Other markdownlint configuration that norms doesn't read: .github/.markdownlint.json, \
-                       .markdownlint.yaml, docs/.markdownlint-cli2.jsonc";
+        // .config/rumdl.toml applies to the directory holding .config.
+        fs::write(project.path().join("guide/.config/rumdl.toml"), "").unwrap();
+        let message = "Other configuration that rumdl reads but norms doesn't: .github/.markdownlint.json, \
+                       .markdownlint-cli2.jsonc, docs/third_party/.markdownlint.yaml, guide/.config/rumdl.toml";
         assert_eq!(
             statuses(&project.verify()),
             [
+                ("rumdl-rules".to_owned(), Status::Warn, message.to_owned()),
                 (
-                    "markdownlint-cli2-rules".to_owned(),
-                    Status::Warn,
-                    message.to_owned()
-                ),
-                (
-                    "markdownlint-cli2-settings".to_owned(),
+                    "rumdl-settings".to_owned(),
                     Status::Warn,
                     message.to_owned()
                 ),

@@ -3,6 +3,9 @@
 
 pnpm-lock.yaml
 
+# Markdown, which rumdl formats
+*.md
+
 # Ignored by the root .gitignore, which Prettier doesn't read here
 coverage/
 dist/

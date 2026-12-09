@@ -185,9 +185,9 @@ pub(crate) fn check_prek(ctx: &ProjectContext, report: &mut Report) {
         config.check_commit_hook("reuse"),
     );
     report.check(
-        "prek-markdownlint",
-        "prek: markdownlint-cli2 hook",
-        config.check_commit_hook("markdownlint-cli2"),
+        "prek-rumdl",
+        "prek: rumdl-check hook (checks only, as .rumdl.toml configures it)",
+        rumdl_hook_in(config),
     );
     report.check(
         "prek-tombi",
@@ -210,6 +210,98 @@ pub(crate) fn check_prek(ctx: &ProjectContext, report: &mut Report) {
         norms_verify_hook_in(config),
     );
     check_zizmor_hooks(config, report);
+}
+
+/// The short options of `rumdl check` that take a value, which the rest of their word is, as in `-cconfig.toml`, or
+/// else the next word.
+const RUMDL_VALUE_FLAGS: [char; 3] = ['c', 'd', 'e'];
+
+/// The long options of `rumdl check` that configure it outside `.rumdl.toml`, where `rumdl-rules` and
+/// `rumdl-settings` can't see them: choosing the rules or the files, or reading other configuration.
+const RUMDL_CONFIG_OPTIONS: [&str; 9] = [
+    "--config",
+    "--disable",
+    "--enable",
+    "--exclude",
+    "--extend-disable",
+    "--include",
+    "--isolated",
+    "--no-config",
+    "--rules",
+];
+
+/// What in the words of a `rumdl check` command keeps it from failing on every finding as `.rumdl.toml` configures it:
+/// `--fix` (or `-f`), which rewrites files, options that configure it elsewhere, and a `--fail-on` other than `any`,
+/// which lets findings pass. Empty if nothing does.
+pub(crate) fn rumdl_command_issues(words: &[&str]) -> Vec<String> {
+    let mut fix = false;
+    let mut configured = BTreeSet::new();
+    let mut fail_on = None;
+    let mut words = words.iter();
+    while let Some(&word) = words.next() {
+        if let Some(option) = word.strip_prefix("--") {
+            let (name, value) = option
+                .split_once('=')
+                .map_or((option, None), |(name, value)| (name, Some(value)));
+            let name = format!("--{name}");
+            if name == "--fix" {
+                fix = true;
+            } else if name == "--fail-on" {
+                fail_on = value.or_else(|| words.next().copied());
+            } else if RUMDL_CONFIG_OPTIONS.contains(&name.as_str()) {
+                configured.insert(name);
+            }
+        } else if let Some(flags) = word.strip_prefix('-').filter(|flags| !flags.is_empty()) {
+            for flag in flags.chars() {
+                if flag == 'f' {
+                    fix = true;
+                } else if RUMDL_VALUE_FLAGS.contains(&flag) {
+                    configured.insert(format!("-{flag}"));
+                    break;
+                }
+            }
+        }
+    }
+
+    let mut issues = Vec::new();
+    if fix {
+        issues.push(
+            "rumdl check runs with --fix, so it rewrites files rather than only failing on them"
+                .to_owned(),
+        );
+    }
+    if !configured.is_empty() {
+        issues.push(format!(
+            "rumdl check is configured outside .rumdl.toml with {}",
+            configured.into_iter().collect::<Vec<_>>().join(", ")
+        ));
+    }
+    if let Some(fail_on) = fail_on.filter(|fail_on| *fail_on != "any") {
+        issues.push(format!(
+            "rumdl check passes some findings with --fail-on {fail_on}"
+        ));
+    }
+    issues
+}
+
+/// Check that a `rumdl-check` hook runs before each commit, and that each such hook's command has none of
+/// [`rumdl_command_issues`]. A hook without an entry runs `rumdl check`, as the hook's repository sets it.
+fn rumdl_hook_in(config: &PrekConfig) -> Result<(), Issue> {
+    let issues: BTreeSet<String> = config
+        .commit_hooks("rumdl-check")?
+        .into_iter()
+        .filter_map(|hook| {
+            hook.map_command("rumdl check", |words| Some(rumdl_command_issues(words)))
+        })
+        .flatten()
+        .collect();
+    if issues.is_empty() {
+        Ok(())
+    } else {
+        Err(Issue::warn(
+            issues.into_iter().collect::<Vec<_>>().join("; "),
+        ))
+    }
 }
 
 /// Check the zizmor hooks of `config`: that one runs the pedantic persona, and, if one runs before each commit, that it
@@ -550,6 +642,51 @@ hooks = [
         assert_eq!(run("tombi format"), Some(FormatterRun::Rewrites));
         assert_eq!(run("uvx tombi format --check"), Some(FormatterRun::Checks));
         assert_eq!(run("tombi lint"), None);
+    }
+
+    #[test]
+    fn rumdl_check_fails_on_every_finding_as_configured() {
+        let rumdl = |hook: &str| {
+            rumdl_hook_in(
+                &PrekConfig::parse(format!(
+                    "[[repos]]\nrepo = \"https://github.com/rvben/rumdl-pre-commit\"\nhooks = [{hook}]\n"
+                ))
+                .unwrap(),
+            )
+            .map_err(|issue| issue.message)
+        };
+        for hook in [
+            r#"{ id = "rumdl-check" }"#,
+            r#"{ id = "rumdl-check", args = ["-q", "--fail-on", "any", "--output-format=github"] }"#,
+        ] {
+            assert_eq!(rumdl(hook), Ok(()), "{hook}");
+        }
+        for (hook, issue) in [
+            (
+                r#"{ id = "rumdl-check", args = ["--fix"] }"#,
+                "rumdl check runs with --fix, so it rewrites files rather than only failing on them",
+            ),
+            (
+                r#"{ id = "rumdl-check", entry = "rumdl check -qf" }"#,
+                "rumdl check runs with --fix, so it rewrites files rather than only failing on them",
+            ),
+            // The rest of a short option taking a value is its value, so the f of -cconfig.toml isn't --fix.
+            (
+                r#"{ id = "rumdl-check", args = ["-cconfig.toml", "-qd", "MD013", "--extend-disable=MD033", "--no-config"] }"#,
+                "rumdl check is configured outside .rumdl.toml with --extend-disable, --no-config, -c, -d",
+            ),
+            (
+                r#"{ id = "rumdl-check", args = ["--fail-on=never"] }, { id = "rumdl-check", args = ["--fail-on", "error", "-f"] }"#,
+                "rumdl check passes some findings with --fail-on error; rumdl check passes some findings with \
+                 --fail-on never; rumdl check runs with --fix, so it rewrites files rather than only failing on them",
+            ),
+        ] {
+            assert_eq!(rumdl(hook), Err(issue.to_owned()), "{hook}");
+        }
+        assert_eq!(
+            rumdl(r#"{ id = "rumdl-fmt" }"#),
+            Err("No rumdl-check hook".to_owned())
+        );
     }
 
     #[test]

@@ -12,7 +12,7 @@
 {%- endif %}
           persist-credentials: false
 {%- endmacro %}
-{#- Jobs that need no toolchain, the gate, markdownlint, tombi and zizmor, run on ubuntu-slim.
+{#- Jobs that need no toolchain, the gate, rumdl, tombi and zizmor, run on ubuntu-slim.
     Jobs that compile, type check or run tests get 30 minutes, the others 10. #}
 {%- macro job(id, name, dir, runner='ubuntu-latest', timeout=10, history=false, color=false) %}
   {{ id }}:
@@ -80,15 +80,15 @@
           working-directory: {{ typescript_dir }}
 {%- endif %}
 {%- endmacro %}
-{%- set jobs = ['markdownlint', 'norms-verify', 'prek', 'reuse', 'tombi', 'zizmor'] %}
+{%- set jobs = ['norms-verify', 'prek', 'reuse', 'rumdl', 'tombi', 'zizmor'] %}
 {%- if 'rust' in languages %}{% set jobs = jobs + ['cargo-deny', 'cargo-lock', 'cargo-test', 'clippy', 'rustfmt'] %}{% endif %}
 {%- if 'rust' in languages and project_type == 'library' %}{% set jobs = jobs + ['cargo-doctest'] %}{% endif %}
 {%- if 'python' in languages %}{% set jobs = jobs + ['basedpyright', 'mypy', 'pytest', 'ruff-check', 'ruff-format', 'uv-lock'] %}{% endif %}
 {%- if 'typescript' in languages %}{% set jobs = jobs + ['eslint', 'pnpm-peer-dependencies', 'prettier', 'tsc', 'vite-build', 'vitest'] %}{% endif %}
 {#- The prek job skips the hooks that have a job of their own, the hooks for
-    markdownlint and tombi being markdownlint-cli2 and tombi-format, and pnpm-lock,
-    since pnpm/setup installs with a frozen lock file. #}
-{%- set skip = jobs | reject('in', ['markdownlint', 'prek', 'tombi']) | list + ['markdownlint-cli2', 'tombi-format'] %}
+    rumdl and tombi being rumdl-check and tombi-format, and pnpm-lock, since
+    pnpm/setup installs with a frozen lock file. #}
+{%- set skip = jobs | reject('in', ['prek', 'rumdl', 'tombi']) | list + ['rumdl-check', 'tombi-format'] %}
 {%- if 'typescript' in languages %}{% set skip = skip + ['pnpm-lock'] %}{% endif %}
 {#- Libraries also test the oldest versions they support, in CI only. #}
 {%- if project_type == 'library' and 'rust' in languages %}{% set jobs = jobs + ['msrv'] %}{% endif %}
@@ -112,6 +112,8 @@ permissions: {}
 env:
   # renovate: datasource=pypi depName=prek
   PREK_VERSION: "{{ prek_version }}"
+  # renovate: datasource=pypi depName=rumdl
+  RUMDL_VERSION: "{{ hook_rumdl[1:] }}"
 {%- if 'rust' in languages %}
   # renovate: datasource=crate depName=cargo-llvm-cov
   CARGO_LLVM_COV_VERSION: "{{ cargo_llvm_cov_version }}"
@@ -131,13 +133,7 @@ env:
 {%- endif %}
 {%- endif %}
 
-jobs:{{ job('markdownlint', 'Lint Markdown with markdownlint', '', 'ubuntu-slim') }}
-
-      - name: Lint Markdown with markdownlint
-        uses: DavidAnson/markdownlint-cli2-action@{{ action_markdownlint_cli2 }}
-        with:
-          globs: '**/*.md'
-{{ job('norms-verify', 'Verify the project and the commit message', '', timeout=30, history=true) }}
+jobs:{{ job('norms-verify', 'Verify the project and the commit message', '', timeout=30, history=true) }}
 {{- install_prek() }}
 
       # prek builds norms and installs the commit-msg hooks again only when prek or prek.toml changes.
@@ -186,6 +182,13 @@ jobs:{{ job('markdownlint', 'Lint Markdown with markdownlint', '', 'ubuntu-slim'
 
       - name: Check REUSE compliance
         uses: fsfe/reuse-action@{{ action_reuse }}
+{{ job('rumdl', 'Lint Markdown with rumdl', '', 'ubuntu-slim') }}
+
+      - name: Lint Markdown with rumdl
+        uses: rvben/rumdl@{{ action_rumdl }}
+        with:
+          version: {% raw %}${{ env.RUMDL_VERSION }}{% endraw %}
+          report-type: annotations
 {{ job('tombi', 'Check TOML formatting with Tombi', '', 'ubuntu-slim') }}
 
       - name: Install Tombi

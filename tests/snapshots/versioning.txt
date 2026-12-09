@@ -26,7 +26,7 @@ warn  gitattributes-diff-python  .gitattributes: Python files use diff=python
 fail  editorconfig-exists  .editorconfig: exists
       File not found
 pass  yaml-extension  YAML files use .yaml
-fail  markdownlint-cli2-exists  .markdownlint-cli2.jsonc: exists
+fail  rumdl-exists  .rumdl.toml: exists
       File not found
 fail  prek-config-exists  prek.toml: exists
       File not found
@@ -46,8 +46,8 @@ warn  workflow-tool-versions  CI: ci.yaml: Renovate can update every tool versio
       Versions written inline, which Renovate doesn't update: prek (prek@0.5.10) (pin each in a _VERSION variable under a # renovate: comment)
 fail  ci-reuse  CI: REUSE compliance
       No step uses fsfe/reuse-action
-fail  ci-markdownlint  CI: Markdown linting (every file)
-      No step uses DavidAnson/markdownlint-cli2-action
+fail  ci-rumdl  CI: Markdown linting with rumdl (check, every file, the hook's version)
+      No step uses rvben/rumdl
 fail  ci-tombi  CI: TOML formatting
 fail  ci-zizmor  CI: zizmor (pedantic)
       No step uses zizmorcore/zizmor-action

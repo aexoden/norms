@@ -23,26 +23,26 @@ fail  gitattributes-exists  .gitattributes: exists
 fail  editorconfig-exists  .editorconfig: exists
       File not found
 pass  yaml-extension  YAML files use .yaml
-pass  markdownlint-cli2-exists  .markdownlint-cli2.jsonc: exists
-pass  markdownlint-cli2-valid  .markdownlint-cli2.jsonc: valid
-warn  markdownlint-cli2-rules  .markdownlint-cli2.jsonc: every default rule enabled
-      Turned off: MD001 (heading-increment), MD003 (heading-style), MD018 (no-missing-space-atx), MD019 (no-multiple-space-atx), MD020 (no-missing-space-closed-atx), MD021 (no-multiple-space-closed-atx), MD022 (blanks-around-headings), MD023 (heading-start-left), MD024 (no-duplicate-heading), MD025 (single-title), MD026 (no-trailing-punctuation), MD036 (no-emphasis-as-heading), MD043 (required-headings); Only warning: MD055 (table-pipe-style), MD056 (table-column-count), MD058 (blanks-around-tables), MD060 (table-column-style)
-warn  markdownlint-cli2-settings  .markdownlint-cli2.jsonc: dash lists, 80 columns, repeated headings under different parents
-      MD004 style is asterisk, not dash; MD013 line_length is 100, not 80; MD013 code_blocks isn't false; MD024 siblings_only isn't true
+pass  rumdl-exists  .rumdl.toml: exists
+pass  rumdl-valid  .rumdl.toml: valid
+warn  rumdl-rules  .rumdl.toml: every default rule enabled
+      Turned off: MD033, MD041, no-bare-urls; per-file-ignores turns off rules for some files
+warn  rumdl-settings  .rumdl.toml: dash lists, paragraphs filled to 80 columns, repeated headings under different parents
+      MD004 style is asterisk, not dash; MD013 line-length is 100, not 80; MD013 code-blocks isn't false; MD013 reflow-mode is default, not normalize
 pass  prek-config-exists  prek.toml: exists
 pass  prek-config-valid  prek.toml: valid
 pass  prek-install-hook-types  prek: default_install_hook_types includes pre-commit and commit-msg
 pass  prek-default-stages  prek: default_stages is [pre-commit]
 pass  prek-rev-follows-repo  prek: each remote repo's rev follows it, where Renovate finds it
 warn  prek-priorities  prek: hooks run in their priority groups
-      markdownlint-cli2-docker has no priority, not "check"
+      rumdl-check has no priority, not "check"
 pass  prek-hook-ids-unique  prek: each hook has a unique ID or alias
 fail  prek-builtin-hooks  prek: the common hooks from prek's builtin repo
       Missing: check-added-large-files, check-case-conflict, check-illegal-windows-names, check-merge-conflict, check-symlinks, check-toml, check-vcs-permalinks, check-yaml, detect-private-key, end-of-file-fixer, trailing-whitespace
 fail  prek-reuse  prek: reuse hook
       No reuse hook
-fail  prek-markdownlint  prek: markdownlint-cli2 hook
-      No markdownlint-cli2 hook
+warn  prek-rumdl  prek: rumdl-check hook (checks only, as .rumdl.toml configures it)
+      rumdl check runs with --fix, so it rewrites files rather than only failing on them
 fail  prek-tombi  prek: tombi-format hook (with --check)
       No tombi-format hook
 fail  prek-conventional-pre-commit  prek: conventional-pre-commit hook (commit-msg stage, recognized types)
@@ -66,8 +66,8 @@ pass  workflow-concurrency  CI: ci.yaml: concurrency cancels superseded runs
 pass  workflow-tool-versions  CI: ci.yaml: Renovate can update every tool version
 fail  ci-reuse  CI: REUSE compliance
       No step uses fsfe/reuse-action
-warn  ci-markdownlint  CI: Markdown linting (every file)
-      markdownlint-cli2 doesn't lint '**/*.md', so it checks only the files at the root
+warn  ci-rumdl  CI: Markdown linting with rumdl (check, every file, the hook's version)
+      The rumdl action runs fmt-check, not check; rumdl lints only docs; The rumdl action installs rumdl 0.3.10, but the rumdl-check hook runs 0.3.11
 fail  ci-tombi  CI: TOML formatting
 fail  ci-zizmor  CI: zizmor (pedantic)
       No step uses zizmorcore/zizmor-action
