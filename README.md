@@ -204,7 +204,8 @@ Adopt the standards in a few commits, starting from a clean working tree so that
    ```
 
    Answer `changelog` no for a project that publishes no releases, since
-   nothing flags a `CHANGELOG.md` it doesn't need. Review what Copier changed,
+   nothing flags a `CHANGELOG.md` it doesn't need. Copier leaves a
+   `CHANGELOG.md` the project already has as it is. Review what Copier changed,
    keeping the project's own changes where they still follow the standards.
    Copier generates lock files only where there are none, so where it changed a
    manifest, update the project's lock files (`cargo update --workspace`,

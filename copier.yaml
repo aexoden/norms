@@ -11,6 +11,11 @@ _min_copier_version: "9.10"
 # can become .copier-answers.yaml once Copier finds that name too
 # (copier-org/copier#2196).
 _answers_file: .copier-answers.yml
+# The template only starts a changelog, which is then written by hand, so
+# neither copy nor update replaces one the project has. Later changes to the
+# template's copy don't reach existing changelogs.
+_skip_if_exists:
+  - CHANGELOG.md
 
 # Each component gets its lock file when it first appears, whether on copy or on
 # an update that adds a language. Existing lock files are left alone.

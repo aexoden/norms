@@ -482,6 +482,20 @@ jobs:
             exit 1
           fi
 
+      # The template only starts a changelog, so rendering it over a project keeps the one it has.
+      - name: Check that rendering keeps an existing changelog
+        run: |
+          git init "$RUNNER_TEMP/existing"
+          printf '# Changelog\n\nKept.\n' > "$RUNNER_TEMP/existing/CHANGELOG.md"
+          uvx "copier@$COPIER_VERSION" copy --trust --defaults --skip-tasks --overwrite --vcs-ref HEAD \
+            --data-file "$RUNNER_TEMP/answers.yaml" --data changelog=true \
+            --data project_name=demo-project --data "description=A demonstration project." \
+            . "$RUNNER_TEMP/existing"
+          if [ "$(cat "$RUNNER_TEMP/existing/CHANGELOG.md")" != "$(printf '# Changelog\n\nKept.')" ]; then
+            echo "::error::Rendering the template replaced an existing CHANGELOG.md."
+            exit 1
+          fi
+
       # The hooks run with the latest prek, so this checks that the oldest prek the config allows
       # still reads it, catching a feature such as a builtin hook added after that version.
       - name: Validate the rendered config with its minimum prek

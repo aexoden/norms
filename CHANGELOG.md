@@ -40,6 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Rendering the template over a project that already has a `CHANGELOG.md`
+  leaves its changelog as it is, rather than offering to replace it with the
+  template's empty one, and `copier update` no longer merges changes to the
+  template's copy into it.
 - `README.md` and `copier.yaml` give the template as
   `https://github.com/aexoden/norms` rather than `gh:aexoden/norms`. Copier
   records the source in `.copier-answers.yml` as `_src_path`, and Renovate,
