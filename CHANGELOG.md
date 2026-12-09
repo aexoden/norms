@@ -8,6 +8,22 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-09
+
+norms 0.4.0 replaces markdownlint-cli2 with rumdl, which also formats Markdown,
+filling each paragraph's lines up to 80 columns. The change is breaking: six
+check IDs are renamed, so rename their waivers, and projects reflow their
+Markdown with `uvx rumdl@<version> fmt`, as its entry describes. Projects that
+deny warnings, as the standards' hook does, should also expect new warnings for
+a Copier `gh:` shorthand in `_src_path`, for `FORCE_COLOR` reaching pytest or
+vitest, and for a changelog without an `[Unreleased]` section. A fix to the
+`Cargo.toml` and `package.json` version checks, listed under Fixed, may also
+find a release heading they used to miss. `STANDARDS.md` also follows the prek
+0.6, cargo-deny 0.22.1 and pnpm 12.26 updates. The template now renders an
+`AGENTS.md` for AI coding agents, colors its Python and TypeScript CI output,
+and no longer requires setup-uv checksums. Rendering the template again with
+`copier update` brings these in.
+
 ### Added
 
 - Warn when a Copier answers file gives `_src_path` with Copier's `gh:` or `gl:`
@@ -610,7 +626,8 @@ each says what it expects, `STANDARDS.md` explains the standard behind it, and
 
 - Add initial version of the `norms` verification tool.
 
-[Unreleased]: https://github.com/aexoden/norms/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/aexoden/norms/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/aexoden/norms/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/aexoden/norms/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/aexoden/norms/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/aexoden/norms/compare/v0.1.0...v0.2.0
