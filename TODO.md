@@ -66,8 +66,10 @@ others adopt it.
   with a recommended set, and let a project enable more. Moving to that model
   would change what the version numbers promise (see Versioning in
   `README.md`).
-- **Windows support.** When someone asks for it, add a `windows-latest` test
-  job and fix what it finds. Known so far:
+- **Windows support.** When someone asks for it, add `windows-latest` to an
+  OS matrix of the test and clippy jobs, as the Operating Systems section of
+  `STANDARDS.md` describes, name it in the README's Platform Support section,
+  and fix what it finds. Known so far:
   - `tests/commit_msg.rs`'s `git` helper is used only under `cfg(unix)`, so it
     is dead code elsewhere, which fails clippy with `build.warnings="deny"`.
   - Messages that name a path through `Path::display()` show backslashes, such

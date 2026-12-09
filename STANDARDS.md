@@ -105,7 +105,9 @@ YAML files use the `.yaml` extension, except those whose tools document only a
 Every project has a `README.md` that gives an overview of the project. A
 project with versioned releases also says what its version numbers cover, such
 as a command line, a library's API or a file format, so that readers know what
-a breaking change breaks.
+a breaking change breaks. A project that supports macOS or Windows names every
+operating system it supports, Linux included, in a Platform Support section,
+which CI tests (see [Operating Systems](#operating-systems)).
 
 ### Security Policy
 
@@ -674,14 +676,15 @@ The `norms-verify` job runs the norms that the hook's `rev` pins:
 
 ### Job Settings
 
-- Split checks into parallel jobs where feasible. Use an operating system matrix
-  where, and only where, differences between the platforms the project
-  supports could plausibly cause problems.
+- Split checks into parallel jobs where feasible. Only the jobs that
+  [Operating Systems](#operating-systems) lists run on more than one operating
+  system.
 - Jobs that install nothing and run a single action or shell step besides the
   checkout (the gate job, markdownlint and zizmor) run on `ubuntu-slim`, as
   does the Tombi job, whose setup only downloads a prebuilt binary. Jobs that
-  install a toolchain or other tools run on `ubuntu-latest`, as do those using a
-  Docker-based action, which `ubuntu-slim` can't run.
+  install a toolchain or other tools run on `ubuntu-latest`, or on each runner
+  of an OS matrix, as do those using a Docker-based action, which `ubuntu-slim`
+  can't run.
 - Every job sets `timeout-minutes`: 30 for jobs that compile, type check or run
   tests, and 10 for the rest, raised only for jobs that legitimately need more.
   Jobs on `ubuntu-slim` can't exceed its own 15-minute limit.
@@ -716,6 +719,59 @@ The `norms-verify` job runs the norms that the hook's `rev` pins:
   would change nothing. A step that runs a long script of the project's own,
   whose `print()` output would otherwise arrive late or be lost on a timeout,
   sets it for that step.
+
+### Operating Systems
+
+CI runs on Linux. A project that supports macOS or Windows as well, as an
+application its users install or a library they build on, names every operating
+system it supports in a Platform Support section of its README (see
+[README](#readme)), and the jobs whose results can differ between them run on
+each one, through a matrix:
+
+```yaml
+pytest:
+  name: Run Python tests
+  runs-on: ${{ matrix.os }}
+  strategy:
+    fail-fast: false
+    matrix:
+      os: [ubuntu-latest, macos-latest, windows-latest]
+  defaults:
+    run:
+      shell: bash
+```
+
+- The matrix lists exactly the operating systems the README names, with the
+  `-latest` runner of each.
+- The jobs that run the project's code, its tests, always join the matrix:
+  `cargo-test`, `cargo-doctest`, `pytest` and `vitest`. Where the code differs
+  only through the standard library, such as path separators, line endings or
+  file locking, only the tests show it.
+- The jobs that check code for the platform they run on, by default, join it
+  too once the code or its dependencies differ by platform: clippy, which skips
+  what `#[cfg(windows)]` and the like leave out, and mypy and basedpyright,
+  which skip branches under a `sys.platform` check for another platform
+  (basedpyright under an `os.name` check too). Dependencies differ through a
+  `sys_platform` marker in `pyproject.toml` or a
+  `[target.'cfg(...)'.dependencies]` table in `Cargo.toml`, and the code is
+  checked against those installed. Each tool can target another platform from
+  Linux instead, but clippy's `--target` fails on build scripts that compile
+  for it, and the matrix installs each platform's dependencies as the tests
+  do. Without such differences, Linux sees all the code, and they stay there.
+- Every other job stays on Linux, since its result can't depend on where it
+  runs: formatting, lock files and cargo-deny; Ruff, ESLint and `tsc`, which
+  check every branch alike; `vite-build`; the `prek` and `norms-verify` jobs,
+  markdownlint, Tombi, zizmor and the gate job; `audit.yaml`; and the `msrv`
+  and `pytest-min-python` jobs, which test the oldest toolchain a library
+  supports, not the platform.
+- `fail-fast: false` lets each operating system finish, since a failure on one
+  alone is what shows that a problem is specific to it.
+- A matrix job sets `defaults: run: shell: bash`. Steps otherwise run in
+  PowerShell on Windows, which reads `$VAR`, `export` and a trailing `\`
+  differently, and fails a step of several commands only on the last one's
+  exit code.
+- A project that supports only Linux, which includes WSL on Windows, has no
+  matrix and needn't say so.
 
 ### Gate Job
 

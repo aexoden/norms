@@ -23,6 +23,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `STANDARDS.md` has a section on Operating Systems in CI. A project that
+  supports macOS or Windows names every operating system it supports in a
+  Platform Support section of its README, and only the CI jobs whose results
+  can differ between them run over a matrix of those: the tests, always, and
+  clippy, mypy and basedpyright when the code or its dependencies differ by
+  platform. Formatting, lock file, Ruff,
+  ESLint, `tsc` and the other jobs stay on Linux. Matrix jobs set
+  `fail-fast: false` and run their steps in bash.
 - The template's Python and TypeScript CI jobs color their output: the jobs
   that don't run tests set `FORCE_COLOR`, the mypy step also sets `TERM`, and
   pytest runs with `--color=yes`.
