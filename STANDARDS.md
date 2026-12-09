@@ -711,6 +711,11 @@ The `norms-verify` job runs the norms that the hook's `rev` pins:
   `--color=yes` instead, and vitest, which has no such option and doesn't
   color for `CI`, stays plain. Rust needs neither, since
   `actions-rust-lang/setup-rust-toolchain` sets `CARGO_TERM_COLOR=always`.
+- Python jobs don't set `PYTHONUNBUFFERED`. The Python tools they run, pytest
+  and mypy, flush their own output, pytest even when the job is killed, so it
+  would change nothing. A step that runs a long script of the project's own,
+  whose `print()` output would otherwise arrive late or be lost on a timeout,
+  sets it for that step.
 
 ### Gate Job
 
