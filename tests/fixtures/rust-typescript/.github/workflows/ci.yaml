@@ -22,6 +22,11 @@ env:
   # renovate: datasource=crate depName=cargo-llvm-cov
   CARGO_LLVM_COV_VERSION: "0.9.1"
 
+# Jobs that don't run tests set FORCE_COLOR, so that their tools color their
+# output, which isn't a terminal here. The test jobs don't, since the tests would
+# see it too and could then fail in CI alone. vitest has no option to color its
+# output instead, so it stays plain.
+
 jobs:
   markdownlint:
     name: Lint Markdown with markdownlint
@@ -277,6 +282,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    env:
+      FORCE_COLOR: "1"
     defaults:
       run:
         working-directory: frontend
@@ -300,6 +307,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+    env:
+      FORCE_COLOR: "1"
     defaults:
       run:
         working-directory: frontend
@@ -323,6 +332,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+    env:
+      FORCE_COLOR: "1"
     defaults:
       run:
         working-directory: frontend
@@ -346,6 +357,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    env:
+      FORCE_COLOR: "1"
     defaults:
       run:
         working-directory: frontend
@@ -369,6 +382,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    env:
+      FORCE_COLOR: "1"
     defaults:
       run:
         working-directory: frontend

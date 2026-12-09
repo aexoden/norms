@@ -46,6 +46,16 @@ elsewhere; each entry says what it waits on and what to do once it lands.
   `LICENSES/`. If GitHub learns to detect licenses in `LICENSES/`, drop the root
   copies from `STANDARDS.md`, the template and the checks.
 
+## Waiting on Nothing
+
+- **Color the common CI jobs.** The template's Python and TypeScript jobs that
+  don't run tests set `FORCE_COLOR` (see Job Settings in `STANDARDS.md`), but
+  the jobs every project has (`prek`, `norms-verify`, `tombi` and those running
+  an action) print plain output. prek 0.6 colors its own output with
+  `FORCE_COLOR`, but the hooks the `prek` job runs, norms and the actions each
+  need checking for what they honor, and for tests or annotations the variable
+  would reach.
+
 ## Later
 
 These matter little while norms checks only its author's projects, but would if

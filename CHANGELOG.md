@@ -14,6 +14,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Renovate can't look up template updates with it. The warning names the full
   URL to use instead.
 
+### Changed
+
+- The template's Python and TypeScript CI jobs color their output: the jobs
+  that don't run tests set `FORCE_COLOR`, the mypy step also sets `TERM`, and
+  pytest runs with `--color=yes`.
+  The test jobs don't set `FORCE_COLOR`, since the tests would inherit it, and
+  output they compare, such as `argparse`'s help, would gain escape codes in CI
+  alone. `STANDARDS.md` now describes this, and `copier update` brings it in.
+
 ### Fixed
 
 - `README.md` and `copier.yaml` give the template as

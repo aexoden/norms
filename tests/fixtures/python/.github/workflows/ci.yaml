@@ -20,6 +20,10 @@ env:
   # renovate: datasource=pypi depName=prek
   PREK_VERSION: "0.6.0"
 
+# Jobs that don't run tests set FORCE_COLOR, so that their tools color their
+# output, which isn't a terminal here. The test jobs don't, since the tests would
+# see it too and could then fail in CI alone: pytest takes --color=yes instead.
+
 jobs:
   markdownlint:
     name: Lint Markdown with markdownlint
@@ -176,6 +180,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    env:
+      FORCE_COLOR: "1"
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -200,6 +206,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    env:
+      FORCE_COLOR: "1"
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -215,7 +223,10 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
+      # mypy colors its output only for a terminal it knows, and the runners set no TERM.
       - name: Type check Python code with mypy
+        env:
+          TERM: xterm-256color
         run: uv run mypy .
 
   pytest:
@@ -240,7 +251,7 @@ jobs:
         run: uv sync --locked
 
       - name: Run Python tests
-        run: uv run pytest --cov=src/demo_python --cov-report=term-missing
+        run: uv run pytest --cov=src/demo_python --cov-report=term-missing --color=yes
 
   ruff-check:
     name: Lint Python code with Ruff
@@ -248,6 +259,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+    env:
+      FORCE_COLOR: "1"
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -272,6 +285,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+    env:
+      FORCE_COLOR: "1"
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -296,6 +311,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+    env:
+      FORCE_COLOR: "1"
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

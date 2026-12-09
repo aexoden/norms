@@ -699,6 +699,18 @@ The `norms-verify` job runs the norms that the hook's `rev` pins:
   `taiki-e/install-action`, are pinned as described in [Automated
   Updates](#automated-updates).
 - Use Devbox only in jobs that need a local service.
+- CI's output isn't a terminal, so most tools leave it uncolored there. The
+  Python and TypeScript jobs of `ci.yaml` that don't run tests set
+  `FORCE_COLOR: "1"` in the job's `env`, which colors Ruff, basedpyright, uv,
+  ESLint and `tsc` (Prettier and Vite already color it, since GitHub sets
+  `CI`). The mypy step also sets `TERM: xterm-256color`, since mypy colors only
+  for a terminal it knows, and GitHub's runners set no `TERM`. Jobs that run
+  tests don't set `FORCE_COLOR`, at any level: the tests inherit it, and output
+  they check, such as `argparse`'s help on Python 3.14 or later, or Node's
+  `util.styleText()`, gains escape codes in CI alone. pytest takes
+  `--color=yes` instead, and vitest, which has no such option and doesn't
+  color for `CI`, stays plain. Rust needs neither, since
+  `actions-rust-lang/setup-rust-toolchain` sets `CARGO_TERM_COLOR=always`.
 
 ### Gate Job
 
@@ -1283,10 +1295,11 @@ The Git hooks and CI both run:
 | `pytest`       | `uv run pytest --cov=src/package_name --cov-report=term-missing` |
 
 CI installs uv with `astral-sh/setup-uv` and runs `uv sync --locked` before the
-checks. Jobs that install nothing, the `uv-lock` job and `audit.yaml`'s
-`uv audit` job, set `enable-cache: false`: setup-uv's cache is shared among
-jobs on the same Python version, and one saved by a job that installs nothing
-would lack the packages the others need.
+checks, and passes pytest `--color=yes` (see [Job Settings](#job-settings)).
+Jobs that install nothing, the `uv-lock` job and `audit.yaml`'s `uv audit` job,
+set `enable-cache: false`: setup-uv's cache is shared among jobs on the same
+Python version, and one saved by a job that installs nothing would lack the
+packages the others need.
 
 ## TypeScript
 

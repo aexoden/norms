@@ -14,13 +14,17 @@
 {%- endmacro %}
 {#- Jobs that need no toolchain, the gate, markdownlint, tombi and zizmor, run on ubuntu-slim.
     Jobs that compile, type check or run tests get 30 minutes, the others 10. #}
-{%- macro job(id, name, dir, runner='ubuntu-latest', timeout=10, history=false) %}
+{%- macro job(id, name, dir, runner='ubuntu-latest', timeout=10, history=false, color=false) %}
   {{ id }}:
     name: {{ name }}
     runs-on: {{ runner }}
     timeout-minutes: {{ timeout }}
     permissions:
       contents: read
+{%- if color %}
+    env:
+      FORCE_COLOR: "1"
+{%- endif %}
 {%- if dir not in ['', '.'] %}
     defaults:
       run:
@@ -112,6 +116,20 @@ env:
 {%- if 'rust' in languages %}
   # renovate: datasource=crate depName=cargo-llvm-cov
   CARGO_LLVM_COV_VERSION: "{{ cargo_llvm_cov_version }}"
+{%- endif %}
+{%- if 'python' in languages or 'typescript' in languages %}
+
+# Jobs that don't run tests set FORCE_COLOR, so that their tools color their
+# output, which isn't a terminal here. The test jobs don't, since the tests would
+{%- if 'python' in languages and 'typescript' in languages %}
+# see it too and could then fail in CI alone: pytest takes --color=yes instead,
+# and vitest has no such option.
+{%- elif 'python' in languages %}
+# see it too and could then fail in CI alone: pytest takes --color=yes instead.
+{%- else %}
+# see it too and could then fail in CI alone. vitest has no option to color its
+# output instead, so it stays plain.
+{%- endif %}
 {%- endif %}
 
 jobs:{{ job('markdownlint', 'Lint Markdown with markdownlint', '', 'ubuntu-slim') }}
@@ -260,66 +278,69 @@ jobs:{{ job('markdownlint', 'Lint Markdown with markdownlint', '', 'ubuntu-slim'
 {%- endif %}
 {%- endif %}
 {%- if 'python' in languages %}
-{{ job('basedpyright', 'Type check Python code with basedpyright', python_dir, timeout=30) }}
+{{ job('basedpyright', 'Type check Python code with basedpyright', python_dir, timeout=30, color=true) }}
 {{- setup_uv() }}
 
       - name: Type check Python code with basedpyright
         run: uv run basedpyright
-{{ job('mypy', 'Type check Python code with mypy', python_dir, timeout=30) }}
+{{ job('mypy', 'Type check Python code with mypy', python_dir, timeout=30, color=true) }}
 {{- setup_uv() }}
 
+      # mypy colors its output only for a terminal it knows, and the runners set no TERM.
       - name: Type check Python code with mypy
+        env:
+          TERM: xterm-256color
         run: uv run mypy .
 {{ job('pytest', 'Run Python tests', python_dir, timeout=30) }}
 {{- setup_uv() }}
 
       - name: Run Python tests
-        run: uv run pytest --cov=src/{{ python_package }} --cov-report=term-missing
+        run: uv run pytest --cov=src/{{ python_package }} --cov-report=term-missing --color=yes
 {%- if project_type == 'library' %}
 {{ job('pytest-min-python', 'Run Python tests on the oldest supported Python', python_dir, timeout=30) }}
 {{- setup_uv(python=python_min_version) }}
 
       - name: Run Python tests
-        run: uv run pytest --cov=src/{{ python_package }} --cov-report=term-missing
+        run: uv run pytest --cov=src/{{ python_package }} --cov-report=term-missing --color=yes
 {%- endif %}
-{{ job('ruff-check', 'Lint Python code with Ruff', python_dir) }}
+{{ job('ruff-check', 'Lint Python code with Ruff', python_dir, color=true) }}
 {{- setup_uv() }}
 
       - name: Lint Python code with Ruff
         run: uv run ruff check
-{{ job('ruff-format', 'Check Python code formatting', python_dir) }}
+{{ job('ruff-format', 'Check Python code formatting', python_dir, color=true) }}
 {{- setup_uv() }}
 
       - name: Check Python code formatting
         run: uv run ruff format --check
-{{ job('uv-lock', 'Check that uv.lock is up to date', python_dir) }}
+{{ job('uv-lock', 'Check that uv.lock is up to date', python_dir, color=true) }}
 {{- setup_uv(sync=false) }}
 
       - name: Check that uv.lock is up to date
         run: uv lock --check
 {%- endif %}
 {%- if 'typescript' in languages %}
-{{ job('eslint', 'Lint TypeScript code with ESLint', typescript_dir, timeout=30) }}
+{{ job('eslint', 'Lint TypeScript code with ESLint', typescript_dir, timeout=30, color=true) }}
 {{- setup_pnpm() }}
 
       - name: Lint TypeScript code with ESLint
         run: pnpm exec eslint . --max-warnings 0
-{{ job('pnpm-peer-dependencies', 'Check pnpm peer dependencies', typescript_dir) }}
+{{ job('pnpm-peer-dependencies', 'Check pnpm peer dependencies', typescript_dir, color=true) }}
 {{- setup_pnpm() }}
 
       - name: Check pnpm peer dependencies
         run: pnpm peers check
-{{ job('prettier', 'Check TypeScript code formatting', typescript_dir) }}
+{{ job('prettier', 'Check TypeScript code formatting', typescript_dir, color=true) }}
 {{- setup_pnpm() }}
 
       - name: Check formatting with Prettier
         run: pnpm exec prettier --check .
-{{ job('tsc', 'Type check TypeScript code', typescript_dir, timeout=30) }}
+{{ job('tsc', 'Type check TypeScript code', typescript_dir, timeout=30, color=true) }}
 {{- setup_pnpm() }}
 
       - name: Type check TypeScript code
         run: pnpm exec tsc -b --noEmit
-{{ job('vite-build', 'Build the TypeScript application with Vite', typescript_dir, timeout=30) }}
+{{ job('vite-build', 'Build the TypeScript application with Vite', typescript_dir, timeout=30, color=true) }}
 {{- setup_pnpm() }}
 
       - name: Build the TypeScript application with Vite
