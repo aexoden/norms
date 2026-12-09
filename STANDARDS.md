@@ -918,7 +918,12 @@ block unrelated pull requests:
   Since cargo-deny 0.22, its `[advisories] unmaintained` defaults to
   `workspace`, so it reports an unmaintained crate only when a workspace member
   depends on it directly, which the project can replace, and not one further
-  down the tree. The template's `deny.toml` leaves it at that default.
+  down the tree. The template's `deny.toml` leaves it at that default. Since
+  cargo-deny 0.22.1, an ignored advisory gets a `patched` diagnostic, a warning
+  that `-D warnings` makes a failure, once every dependent of the affected crate
+  can update to a patched, semver-compatible version (`[advisories] patched`,
+  also left at its default), so an ignore lasts only until an update can fix the
+  advisory, not until its `expiry`.
 - Python: `uv audit --locked`.
 - TypeScript: `pnpm audit`.
 
@@ -1196,9 +1201,10 @@ whichever file a component uses meets these rules:
   now replaces, such as `once_cell`. Crates kept anyway go in its `ignore`.
 - Every entry in `[advisories] ignore` has a `reason`, and every ignored
   advisory expires, through its `expiry` or `[advisories] ignore-expiry`, so
-  that ignores are reviewed. A duration such as `P90D` counts from the
-  advisory's publication, so an advisory already older than that needs a date.
-  Crates ignored for being yanked have no expiry.
+  that ignores are reviewed. The audit also fails on one sooner, once an update
+  can fix it (see [Security Audit](#security-audit)). A duration such as `P90D`
+  counts from the advisory's publication, so an advisory already older than that
+  needs a date. Crates ignored for being yanked have no expiry.
 
 Each developer installs cargo-deny themselves (see its
 [installation documentation](https://embarkstudios.github.io/cargo-deny/#install-cargo-deny)).

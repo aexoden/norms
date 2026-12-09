@@ -98,6 +98,11 @@ and this project adheres to
   `pyproject.toml` and from `[package.metadata.prek]` or
   `[workspace.metadata.prek]` in `Cargo.toml`, which it ignores at the root but
   which make a subdirectory a project with hooks of its own.
+- `STANDARDS.md`'s Security Audit section says that since cargo-deny 0.22.1,
+  which the template's `cargo-deny-action` now runs, the daily audit fails on an
+  ignored advisory once every dependent can update to a patched,
+  semver-compatible version, so update the crate rather than wait for the
+  ignore's `expiry`.
 
 ### Fixed
 
