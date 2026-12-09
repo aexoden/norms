@@ -188,6 +188,13 @@ It merges the changes between the template version recorded in
 `.copier-answers.yml` and the latest one. Template versions are norms release
 tags (`vX.Y.Z`).
 
+The template renders an `AGENTS.md`, with a `CLAUDE.md` that imports it, which
+tells AI coding agents how to run the checks and what the standards ask of a
+change that no check catches, such as how to write commit messages, changelog
+entries and the README. Add only what the code doesn't show, or shows only after
+a long read, such as an architecture section of what is expensive to piece
+together, and `copier update` merges the template's later changes around it.
+
 The template renders only the repository's files. Configure the GitHub
 repository as [GitHub Repository](STANDARDS.md#github-repository) describes,
 then check it with `norms github .`.
@@ -205,7 +212,9 @@ Adopt the standards in a few commits, starting from a clean working tree so that
 
    Answer `changelog` no for a project that publishes no releases, since
    nothing flags a `CHANGELOG.md` it doesn't need. Copier leaves a
-   `CHANGELOG.md` the project already has as it is. Review what Copier changed,
+   `CHANGELOG.md` the project already has as it is, but offers to replace an
+   `AGENTS.md` or `CLAUDE.md`: merge the template's sections into the
+   project's own instead. Review what Copier changed,
    keeping the project's own changes where they still follow the standards.
    Copier generates lock files only where there are none, so where it changed a
    manifest, update the project's lock files (`cargo update --workspace`,
@@ -218,7 +227,7 @@ Adopt the standards in a few commits, starting from a clean working tree so that
    those the project has:
 
    ```sh
-   tombi format
+   uvx tombi format
    cargo fmt --all
    uv run ruff format
    pnpm exec prettier --write .

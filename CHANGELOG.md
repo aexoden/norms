@@ -25,6 +25,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in a changelog written only at releases. Projects that deny warnings, as the
   standards' hook does, fail on it until they add the section, as
   `STANDARDS.md` now describes.
+- The template renders an `AGENTS.md`, with a `CLAUDE.md` that imports it,
+  telling AI coding agents how to run the checks and what the standards ask of
+  a change that no check catches, such as how to write commit messages,
+  changelog entries and the README. `STANDARDS.md` now recommends one for every
+  project, holding only what the code doesn't show, or shows only after a long
+  read, though nothing checks for it. `copier update` brings both
+  files in; a project that already has them should merge the template's
+  sections into its own.
 
 ### Changed
 
@@ -52,6 +60,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The template wraps a `description` longer than 80 characters in the
+  rendered `README.md`, which markdownlint otherwise rejects.
 - The `Cargo.toml` and `package.json` version checks no longer take a release
   heading in a fenced code block of `CHANGELOG.md` for the latest release, and
   no longer miss one indented by up to three spaces or closed with `#`s.

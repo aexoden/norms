@@ -12,6 +12,7 @@ pass  reuse-toml-valid  REUSE.toml: valid
 pass  reuse-toml-version  REUSE.toml: version 1
 pass  changelog-exists  CHANGELOG.md
 pass  changelog-unreleased  CHANGELOG.md: starts with [Unreleased]
+pass  claude-md-imports-agents  CLAUDE.md: imports AGENTS.md
 pass  gitignore-exists  .gitignore
 pass  gitattributes-exists  .gitattributes: exists
 pass  gitattributes-valid  .gitattributes: valid

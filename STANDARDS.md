@@ -214,11 +214,20 @@ for TypeScript through `vite.config.ts`, which sets `__APP_VERSION__` through
 
 ### Agent Guidance
 
-A project may include an `AGENTS.md` describing its commands and conventions for
-AI coding agents. `CLAUDE.md` holds only instructions specific to Claude, and
-imports `AGENTS.md` with `@AGENTS.md` on a line of its own rather than repeating
-it. The two are separate files, not a symlink, so that `CLAUDE.md` has room for
-its own instructions.
+A project should have an `AGENTS.md`, which guides AI coding agents working on
+it. It holds only what the code doesn't show, or shows only after a long read:
+what would otherwise cost an agent a mistake or a long search. That includes
+how to run the checks efficiently, commands that aren't obvious, what these
+standards ask of a change that no check catches, such as how to write commit
+messages, changelog entries and the README, and an architecture section of what
+is expensive to piece together from the code. It leaves out what the code,
+configuration or checks readily show, such as a description of what the code
+does, a tool's settings or a rule a hook enforces, which only lengthen it and go
+stale. The template renders one, which `copier update` keeps current. Nothing
+checks for it, so a project that doesn't use agents may go without. `CLAUDE.md`
+holds only instructions specific to Claude, and imports `AGENTS.md` with
+`@AGENTS.md` on a line of its own rather than repeating it. The two are separate
+files, not a symlink, so that `CLAUDE.md` has room for its own instructions.
 
 ### Planning
 

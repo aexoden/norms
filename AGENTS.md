@@ -179,6 +179,10 @@ diff. When the change is intended, rerun with `NORMS_BLESS=1`, review
   patch release, compare the rules then too. Nothing catches an update of
   `action_markdownlint_cli2` alone, whose markdownlint may differ, so review
   the rules for that too.
+- `template/AGENTS.md.jinja` tells agents in a rendered project how to run the
+  checks and what the standards ask of a change that no check catches. When
+  changing a standard it covers, update it too, and keep out of it what the
+  code, configuration or checks readily show.
 - Template paths use Jinja names for conditional files and per-language
   directories (`{{ rust_dir }}`, `{{ python_dir }}`, `{{ typescript_dir }}`),
   since any language can be primary (at the root) or secondary (in a
