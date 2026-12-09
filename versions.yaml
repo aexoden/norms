@@ -38,7 +38,7 @@ pnpm_version:
 
 # renovate: datasource=crate depName=cargo-llvm-cov
 cargo_llvm_cov_version:
-  default: "0.9.1"
+  default: "0.9.4"
   when: false
 
 # prek, which CI installs with taiki-e/install-action to run the hooks
