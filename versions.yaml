@@ -192,7 +192,7 @@ npm_eslint:
 
 # renovate: datasource=npm depName=eslint-config-prettier
 npm_eslint_config_prettier:
-  default: "10.1.9"
+  default: "10.2.0"
   when: false
 
 # renovate: datasource=npm depName=jiti
@@ -217,7 +217,7 @@ npm_typescript:
 
 # renovate: datasource=npm depName=typescript-eslint
 npm_typescript_eslint:
-  default: "8.74.0"
+  default: "8.75.0"
   when: false
 
 # renovate: datasource=npm depName=vite
