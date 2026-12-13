@@ -170,7 +170,7 @@ py_pytest_cov:
 
 # renovate: datasource=pypi depName=ruff
 py_ruff:
-  default: "0.17.6"
+  default: "0.17.7"
   when: false
 
 # TypeScript development dependencies
