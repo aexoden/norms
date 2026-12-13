@@ -127,6 +127,30 @@ fn check_priorities(config: &PrekConfig) -> Result<(), String> {
     }
 }
 
+/// Whether a check-merge-conflict hook passes `--assume-in-merge`, in its entry or the args prek appends to it. Without
+/// it, the hook passes unless Git has a merge in progress, and so misses the markers `copier update` leaves.
+fn merge_conflict_hook_always_checks(hook: &PrekHook) -> bool {
+    hook.map_command("check-merge-conflict", |words| {
+        Some(words.contains(&"--assume-in-merge"))
+    }) == Some(true)
+}
+
+/// Check that the check-merge-conflict hook of `config`, if one runs before each commit, passes `--assume-in-merge`.
+fn check_merge_conflict_hook(config: &PrekConfig, report: &mut Report) {
+    // Without a check-merge-conflict hook that runs before each commit, prek-builtin-hooks reports its absence.
+    if let Ok(hooks) = config.commit_hooks("check-merge-conflict") {
+        report.should(
+            "prek-merge-conflict-assume-in-merge",
+            "prek: check-merge-conflict hook (--assume-in-merge)",
+            if hooks.into_iter().any(merge_conflict_hook_always_checks) {
+                Ok(())
+            } else {
+                Err("The check-merge-conflict hook doesn't pass --assume-in-merge".to_owned())
+            },
+        );
+    }
+}
+
 /// Whether a zizmor hook runs the pedantic persona, passing `--pedantic` in its entry or the args prek appends to it.
 /// A hook without an entry, as a remote hook may leave it to the hook's repository, is taken to run `zizmor`.
 fn zizmor_hook_pedantic(hook: &PrekHook) -> bool {
@@ -179,6 +203,7 @@ pub(crate) fn check_prek(ctx: &ProjectContext, report: &mut Report) {
         "prek: the common hooks from prek's builtin repo",
         common_hooks_in(config),
     );
+    check_merge_conflict_hook(config, report);
     report.check(
         "prek-reuse",
         "prek: reuse hook",
@@ -1071,6 +1096,50 @@ hooks = [
             None,
             &["--strict-collection=false"]
         )));
+    }
+
+    #[test]
+    fn check_merge_conflict_needs_the_assume_in_merge_flag() {
+        let results = |hooks: &str| {
+            let config: PrekConfig = toml::from_str(&format!(
+                "default_install_hook_types = [\"pre-commit\", \"commit-msg\"]\n\
+                 [[repos]]\nrepo = \"builtin\"\nhooks = {hooks}\n"
+            ))
+            .unwrap_or_else(|error| panic!("{error}"));
+            let mut report = Report::new(PathBuf::new(), Vec::new());
+            check_merge_conflict_hook(&config, &mut report);
+            report
+                .results
+                .iter()
+                .map(|result| (result.id.clone(), result.status))
+                .collect::<Vec<_>>()
+        };
+        let id = "prek-merge-conflict-assume-in-merge";
+        for hooks in [
+            r#"[{id = "check-merge-conflict", args = ["--assume-in-merge"]}]"#,
+            r#"[{id = "check-merge-conflict", entry = "check-merge-conflict --assume-in-merge"}]"#,
+            // One that always checks is enough.
+            r#"[{id = "check-merge-conflict"}, {id = "check-merge-conflict", args = ["--assume-in-merge"]}]"#,
+        ] {
+            assert_eq!(results(hooks), [(id.to_owned(), Status::Pass)], "{hooks}");
+        }
+        for hook in [
+            r#"{id = "check-merge-conflict"}"#,
+            r#"{id = "check-merge-conflict", args = ["--other"]}"#,
+        ] {
+            assert_eq!(
+                results(&format!("[{hook}]")),
+                [(id.to_owned(), Status::Warn)],
+                "{hook}"
+            );
+        }
+        // prek-builtin-hooks reports a hook that is missing or doesn't run before each commit.
+        for hooks in [
+            "[]",
+            r#"[{id = "check-merge-conflict", stages = ["manual"]}]"#,
+        ] {
+            assert_eq!(results(hooks), [], "{hooks}");
+        }
     }
 
     #[test]

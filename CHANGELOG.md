@@ -8,6 +8,15 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- Warn when the `check-merge-conflict` hook doesn't pass `--assume-in-merge`
+  (`prek-merge-conflict-assume-in-merge`), as `STANDARDS.md` now asks. Without
+  it, the hook passes unless a merge is in progress, so CI could pass on
+  conflict markers that `copier update` left in a file no other hook parses,
+  such as `.gitignore`. `copier update` brings the argument in; a project not
+  rendered from the template adds it in `prek.toml`.
+
 ## [0.4.0] - 2026-12-09
 
 norms 0.4.0 replaces markdownlint-cli2 with rumdl, which also formats Markdown,

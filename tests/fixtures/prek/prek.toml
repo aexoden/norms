@@ -12,6 +12,9 @@ id = "check-added-large-files"
 id = "check-case-conflict"
 
 [[repos.hooks]]
+id = "check-merge-conflict"
+
+[[repos.hooks]]
 id = "check-toml"
 
 [[repos.hooks]]

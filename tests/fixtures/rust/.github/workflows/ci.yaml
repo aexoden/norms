@@ -22,7 +22,7 @@ env:
   # renovate: datasource=pypi depName=rumdl
   RUMDL_VERSION: "0.3.11"
   # renovate: datasource=crate depName=cargo-llvm-cov
-  CARGO_LLVM_COV_VERSION: "0.9.1"
+  CARGO_LLVM_COV_VERSION: "0.9.4"
 
 jobs:
   norms-verify:

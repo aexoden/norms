@@ -634,7 +634,10 @@ Every project runs these hooks:
   `check-toml`, `check-vcs-permalinks`, `check-yaml`, `detect-private-key`,
   `end-of-file-fixer` and `trailing-whitespace`. A file with several YAML
   documents, such as `pnpm-lock.yaml`, needs `check-yaml`'s
-  `--allow-multiple-documents`.
+  `--allow-multiple-documents`. `check-merge-conflict` has
+  `args = ["--assume-in-merge"]`, since it otherwise passes unless a merge is in
+  progress, and so misses the conflict markers `copier update` writes, which
+  Renovate commits to its pull requests.
 
 - [reuse](https://github.com/fsfe/reuse-tool): `reuse` (see
   [Licensing](#licensing)).

@@ -35,6 +35,8 @@ id = "check-illegal-windows-names"
 
 [[repos.hooks]]
 id = "check-merge-conflict"
+# Without this, it only looks while a merge is in progress.
+args = ["--assume-in-merge"]
 
 [[repos.hooks]]
 id = "check-symlinks"

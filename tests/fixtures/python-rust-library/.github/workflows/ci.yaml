@@ -22,7 +22,7 @@ env:
   # renovate: datasource=pypi depName=rumdl
   RUMDL_VERSION: "0.3.11"
   # renovate: datasource=crate depName=cargo-llvm-cov
-  CARGO_LLVM_COV_VERSION: "0.9.1"
+  CARGO_LLVM_COV_VERSION: "0.9.4"
 
 # Jobs that don't run tests set FORCE_COLOR, so that their tools color their
 # output, which isn't a terminal here. The test jobs don't, since the tests would
