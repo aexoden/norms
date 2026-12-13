@@ -43,10 +43,10 @@ rendering and checking the template. Run each once:
 To render the template locally, as the CI `template` job does:
 
 ```sh
-git init /tmp/demo
-uvx copier copy --trust --defaults --vcs-ref HEAD \
+uvx copier copy --defaults --vcs-ref HEAD \
   --data project_name=demo-project --data "description=A demo." \
   --data primary_language=rust . /tmp/demo
+# In /tmp/demo, run the commands Copier's message gives, then:
 git -C /tmp/demo add --all
 (cd /tmp/demo && PREK_SKIP=norms-verify prek run --all-files)
 cargo run -- verify --deny-warnings /tmp/demo

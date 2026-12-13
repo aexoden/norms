@@ -11,10 +11,9 @@ adding or changing a fixture.
 The language fixtures are renders of the template, which
 `NORMS_RENDER=1 cargo test --test fixtures` remakes from the template in the
 working tree, with the Copier version `ci.yaml` pins, before comparing the
-snapshots. It renders each with Copier's tasks skipped and the answers in
-`RENDERS` in `tests/fixtures.rs`, drops `.copier-answers.yml`, generates
-`Cargo.lock`, and writes stubs of `uv.lock` and `pnpm-lock.yaml`, which the
-checks only look for.
+snapshots. It renders each with the answers in `RENDERS` in `tests/fixtures.rs`,
+drops `.copier-answers.yml`, generates `Cargo.lock`, and writes stubs of
+`uv.lock` and `pnpm-lock.yaml`, which the checks only look for.
 
 - `rust`, `python` and `typescript` are applications in each language.
 - `rust-typescript` is a Rust application with a TypeScript frontend in

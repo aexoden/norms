@@ -81,23 +81,14 @@ mod tests {
             .to_owned()
     }
 
-    /// Renders the fixture `name` into `dir` with the Copier version CI pins,
-    /// skipping its tasks. `--vcs-ref HEAD` renders the last commit with any
-    /// uncommitted changes, untracked files included. The answers file is
-    /// dropped, and the lock files the tasks would generate are written (see
+    /// Renders the fixture `name` into `dir` with the Copier version CI pins.
+    /// `--vcs-ref HEAD` renders the last commit with any uncommitted changes,
+    /// untracked files included. The answers file is dropped, and the lock
+    /// files, which the template leaves to the user, are written (see
     /// `write_lock_files`).
     fn render(name: &str, answers: &[&str], copier: &str, dir: &Path) {
         let mut command = Command::new("uvx");
-        command.args([
-            copier,
-            "copy",
-            "--quiet",
-            "--trust",
-            "--defaults",
-            "--vcs-ref",
-            "HEAD",
-            "--skip-tasks",
-        ]);
+        command.args([copier, "copy", "--quiet", "--defaults", "--vcs-ref", "HEAD"]);
         for answer in RENDER_ANSWERS.iter().chain(answers) {
             command.args(["--data", answer]);
         }

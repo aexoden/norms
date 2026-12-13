@@ -17,6 +17,29 @@ and this project adheres to
   such as `.gitignore`. `copier update` brings the argument in; a project not
   rendered from the template adds it in `prek.toml`.
 
+### Changed
+
+- The template no longer runs commands of its own, so `copier copy` and
+  `copier update` don't need `--trust`. Instead, Copier lists the commands that
+  generate or update the lock files, and after `copier copy` the one that
+  reflows the Markdown. To update from 0.4.0 or earlier, run
+  `uvx copier update --trust --skip-tasks`. Copier's own error suggests
+  `--trust` alone, as does a 0.4.0 project's `AGENTS.md`, but that runs the old
+  version's tasks and then deletes the project's lock files, as if the template
+  had dropped them.
+- `STANDARDS.md` says that a person reviews each template update, which the
+  shared Renovate preset never merges automatically, and that the hosted
+  Renovate app can't update from a template that needs `--trust`.
+
+### Fixed
+
+- Let Renovate update projects from the template. The hosted app can't pass
+  `--trust`, so its pull requests failed with "Template uses potentially unsafe
+  feature: tasks" and changed nothing but a comment in `.copier-answers.yml`.
+  Its pull request for this release still fails that way, since the version the
+  project comes from has tasks, so make this update yourself, as above. Later
+  ones work, and `README.md` says how to finish them before merging.
+
 ## [0.4.0] - 2026-12-09
 
 norms 0.4.0 replaces markdownlint-cli2 with rumdl, which also formats Markdown,

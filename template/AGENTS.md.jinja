@@ -54,9 +54,9 @@ once:
 - Package managers refuse releases less than three days old. Don't work around
   it: Renovate proposes updates once they are old enough, and a security fix
   that can't wait follows the standards' Urgent Updates section.
-{%- if 'typescript' in languages %} pnpm dates
-  a Node.js release from the end of its day, so a Renovate update of Node.js
-  shows an artifact error for about a day: leave it until pnpm accepts it.
+{%- if 'typescript' in languages %} pnpm dates a
+  Node.js release from the end of its day, so a Renovate update of Node.js shows
+  an artifact error for about a day: leave it until pnpm accepts it.
 {%- endif %}
 
 ## Commits and Documentation
@@ -99,5 +99,8 @@ once:
 - Open work is kept in the issue tracker, or in `TODO.md` and `ROADMAP.md` at
   the root. A change that finishes an entry updates or removes it in the same
   commit.
-- Files the template rendered are updated with `uvx copier update --trust`.
-  Don't edit `.copier-answers.yml` by hand.
+- Files the template rendered are updated with `uvx copier update`. Don't edit
+  `.copier-answers.yml` by hand. Renovate's pull request for a new norms release
+  only runs that command, so before it is merged, resolve any conflicts marked
+  in the files, bring the lock files up to date, and follow the upgrade steps in
+  the release notes, whether or not the checks pass.

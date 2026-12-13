@@ -954,6 +954,14 @@ a shorthand such as `gh:aexoden/norms`. Copier records it in the answers file as
 `_src_path`, where Renovate looks up new versions of the template, and Renovate
 can't follow the shorthand.
 
+A template that Renovate updates doesn't use tasks, migrations or Jinja
+extensions. Copier refuses those without `--trust`, which the hosted Renovate
+app can't give it, so its pull requests would fail.
+
+The shared preset never merges a template update automatically. Passing checks
+don't show that its conflicts were resolved well, or that the steps the
+template's release notes ask for were done, so a person reviews each one.
+
 A workflow that installs or runs a tool at a version no Renovate manager reads,
 such as through `taiki-e/install-action`'s `tool` input, `uvx`, `cargo install`
 or `pnpm dlx`, pins it in an environment variable ending in `_VERSION`, in the

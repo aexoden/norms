@@ -2,8 +2,8 @@
 # SPDX-FileCopyrightText: 2026 Jason Lynch <jason@aexoden.com>
 
 # Copier template for projects following STANDARDS.md.
-# New project: uvx copier copy --trust https://github.com/aexoden/norms <path>
-# Update: uvx copier update --trust
+# New project: uvx copier copy https://github.com/aexoden/norms <path>
+# Update: uvx copier update
 
 _subdirectory: template
 _min_copier_version: "9.10"
@@ -17,34 +17,36 @@ _answers_file: .copier-answers.yml
 _skip_if_exists:
   - CHANGELOG.md
 
-# Each component gets its lock file when it first appears, whether on copy or on
-# an update that adds a language. Existing lock files are left alone.
-_tasks:
-  - command: test -f {{ rust_prefix }}Cargo.lock || cargo generate-lockfile --manifest-path {{ rust_prefix }}Cargo.toml
-    when: "{{ 'rust' in languages }}"
-  # hatch-vcs needs a version even where there is no Git history yet, as in the
-  # copy Copier renders during an update. uv.lock doesn't record it.
-  - command: >-
-      test -f {{ python_prefix }}uv.lock || SETUPTOOLS_SCM_PRETEND_VERSION=0.0.0 uv --directory {{ python_dir }} lock
-    when: "{{ 'python' in languages }}"
-  # pnpm switches to the devEngines version only in the project's directory.
-  - command: test -f pnpm-lock.yaml || pnpm install
-    working_directory: "{{ typescript_dir }}"
-    when: "{{ 'typescript' in languages }}"
-  # The description may hold Markdown, such as a link, that wordwrap breaks where
-  # rumdl wouldn't, so rumdl reflows the files that include it. Only on copy: an
-  # update applies the template's changes to files the project now owns.
-  - command: uvx rumdl@{{ hook_rumdl[1:] }} fmt --no-cache README.md AGENTS.md
-    when: "{{ _copier_operation == 'copy' }}"
-
-# The rulesets and settings live in GitHub, which the template can't reach.
+# Renovate updates projects with `copier update` but can't pass it --trust, so the
+# template must not use what needs it: tasks, migrations and Jinja extensions. CI
+# updates a project without it.
+# What tasks would do is left to the commands these messages print. CI runs those
+# of the first, which it finds by their indentation. `git init` comes before
+# `uv lock`, since hatch-vcs finds no version outside a Git repository. The
+# description may hold Markdown, such as a link, that wordwrap breaks where rumdl
+# wouldn't, so rumdl reflows the files that include it.
 _message_after_copy: |
+  Run these in the project, to generate its lock files and to reflow the files
+  that include the description:
+
+      git init
+  {{ lock_commands | indent(4, first=true) }}
+      uvx rumdl@{{ hook_rumdl[1:] }} fmt README.md AGENTS.md
+
   Once the rendered CI has passed on a commit, configure the GitHub repository
   as STANDARDS.md describes, since its ruleset waits for that CI:
   https://github.com/aexoden/norms/blob/main/STANDARDS.md#github-repository
   Then `norms github .` checks them, through the GitHub CLI.
   An existing project adopting norms follows the README's steps for it:
   https://github.com/aexoden/norms#adopting-norms-in-an-existing-project
+
+_message_after_update: |
+  Resolve any conflicts marked in the files, then follow the upgrade steps of
+  each release since the project's previous one:
+  https://github.com/aexoden/norms/releases
+  Then bring the lock files up to date, in the project:
+
+  {{ lock_commands | indent(4, first=true) }}
 
 ---
 !include versions.yaml
@@ -281,4 +283,18 @@ typescript_prefix:
 python_package:
   type: str
   default: "{{ project_name | replace('-', '_') }}"
+  when: false
+
+# The commands that generate each component's lock file, or bring it up to date
+# with its manifest and otherwise leave it alone. pnpm switches to the devEngines
+# version only in the project's directory.
+lock_commands:
+  type: str
+  default: >-
+    {{ ((['cargo update --workspace' ~ ('' if rust_prefix == '' else ' --manifest-path ' ~ rust_prefix ~ 'Cargo.toml')]
+    if 'rust' in languages else [])
+    + (['uv lock' if python_prefix == '' else 'uv --directory ' ~ python_dir ~ ' lock']
+    if 'python' in languages else [])
+    + (['pnpm install' if typescript_prefix == '' else '(cd ' ~ typescript_dir ~ ' && pnpm install)']
+    if 'typescript' in languages else [])) | join('\n') }}
   when: false

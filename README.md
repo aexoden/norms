@@ -166,27 +166,50 @@ which standards apply to it.
 Create a project for any combination of Rust, Python and TypeScript:
 
 ```sh
-uvx copier copy --trust https://github.com/aexoden/norms <path>
+uvx copier copy https://github.com/aexoden/norms <path>
 ```
 
 The template asks for the primary language, which lives at the repository root,
 any secondary languages and their subdirectories, and whether the project is an
-application or a library. `--trust` lets it run each language's tool to generate
-the lock files. Give the template's full URL rather than Copier's `gh:`
-shorthand: Copier records it in `.copier-answers.yml` as `_src_path`, where
-Renovate looks up new template versions, and Renovate can't follow the
-shorthand.
+application or a library. When it's done, Copier lists the commands to run next
+in the project, which generate the lock files. Give the template's full URL
+rather than Copier's `gh:` shorthand: Copier records it in `.copier-answers.yml`
+as `_src_path`, where Renovate looks up new template versions, and Renovate
+can't follow the shorthand.
 
 To bring a project up to date with the latest norms release, run this in the
 project:
 
 ```sh
-uvx copier update --trust
+uvx copier update
 ```
 
 It merges the changes between the template version recorded in
-`.copier-answers.yml` and the latest one. Template versions are norms release
-tags (`vX.Y.Z`).
+`.copier-answers.yml` and the latest one into the project's files, keeping the
+project's own changes and marking conflicts where both changed the same lines.
+Template versions are norms release tags (`vX.Y.Z`).
+
+To update from 0.4.0 or earlier, when the template still ran commands of its
+own, run `uvx copier update --trust --skip-tasks`. Copier's error suggests
+`--trust` alone, but with that it deletes the project's lock files.
+
+Renovate opens a pull request with the same update for each release, as a
+starting point: it is never merged automatically, and usually needs finishing by
+hand. Before merging it, even if its checks pass:
+
+1. Resolve any conflicts marked in the files. They are common, since the
+   template and the project's other updates change the same versions. Renovate
+   lists the files in a comment, and the `renovate/artifacts` check fails.
+2. Follow the upgrade steps in the release notes, which the pull request quotes,
+   such as deleting a replaced configuration file.
+3. Review any new answers in `.copier-answers.yml`. Renovate answers the
+   template's new questions with their defaults. To answer one differently, run
+   the update yourself instead.
+4. Update the lock files of the manifests it changed, in each component's
+   directory (`cargo update --workspace`, `uv lock` or `pnpm install`).
+
+Push these to the pull request's branch, which Renovate then leaves alone, or
+run the update yourself on a branch of your own.
 
 The template renders an `AGENTS.md`, with a `CLAUDE.md` that imports it, which
 tells AI coding agents how to run the checks and what the standards ask of a
@@ -211,7 +234,7 @@ switch to the new hooks and CI last. Start from a clean working tree, so that
 1. Render the template over the project, answering its questions to match it:
 
    ```sh
-   uvx copier copy --trust https://github.com/aexoden/norms .
+   uvx copier copy https://github.com/aexoden/norms .
    ```
 
    Answer `changelog` no for a project that publishes no releases, since nothing
@@ -219,11 +242,10 @@ switch to the new hooks and CI last. Start from a clean working tree, so that
    project already has as it is, but offers to replace an `AGENTS.md` or
    `CLAUDE.md`: merge the template's sections into the project's own instead.
    Review what Copier changed, keeping the project's own changes where they
-   still follow the standards. Copier generates lock files only where there are
-   none, so where it changed a manifest, update the project's lock files
-   (`cargo update --workspace`, `uv lock` or `pnpm install`). The rendered
-   `.gitignore` leaves out editor and operating system files, which belong in
-   each developer's global ignore file (see
+   still follow the standards. Then run the commands Copier lists, which
+   generate the project's lock files, or update those it has to match the
+   manifests. The rendered `.gitignore` leaves out editor and operating system
+   files, which belong in each developer's global ignore file (see
    [Version Control](STANDARDS.md#version-control)), so move such entries of the
    old one there, and check `git status` for files that are no longer ignored
    before each `git add --all` below. Don't commit yet.

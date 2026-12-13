@@ -461,16 +461,23 @@ jobs:
           version: ${{ steps.versions.outputs.pnpm }}
           install: false
 
+      # The commands Copier's message says to run next, indented in it, are run as they are given.
       - name: Render the template
         env:
           ANSWERS: ${{ matrix.answers }}
+        shell: bash
         run: |
           printf '%s\n' "$ANSWERS" > "$RUNNER_TEMP/answers.yaml"
-          git init "$RUNNER_TEMP/project"
-          uvx "copier@$COPIER_VERSION" copy --trust --defaults --vcs-ref HEAD \
+          uvx "copier@$COPIER_VERSION" copy --defaults --vcs-ref HEAD \
             --data-file "$RUNNER_TEMP/answers.yaml" \
             --data project_name=demo-project --data "description=A demonstration project." \
-            . "$RUNNER_TEMP/project"
+            . "$RUNNER_TEMP/project" 2>&1 | tee "$RUNNER_TEMP/copier.log"
+          sed -n '/^Run these in the project/,$s/^    //p' "$RUNNER_TEMP/copier.log" > "$RUNNER_TEMP/commands.sh"
+          if ! [ -s "$RUNNER_TEMP/commands.sh" ]; then
+            echo "::error::Copier's message has no commands to run."
+            exit 1
+          fi
+          (cd "$RUNNER_TEMP/project" && bash -ex "$RUNNER_TEMP/commands.sh")
           git -C "$RUNNER_TEMP/project" add --all
           # prek clones the norms repository to read its norms-commit-msg hook's stage, and a
           # release commit pins its own tag, which isn't pushed until CI passes, so the hooks run
@@ -490,12 +497,41 @@ jobs:
         run: |
           git init "$RUNNER_TEMP/existing"
           printf '# Changelog\n\nKept.\n' > "$RUNNER_TEMP/existing/CHANGELOG.md"
-          uvx "copier@$COPIER_VERSION" copy --trust --defaults --skip-tasks --overwrite --vcs-ref HEAD \
+          uvx "copier@$COPIER_VERSION" copy --defaults --overwrite --vcs-ref HEAD \
             --data-file "$RUNNER_TEMP/answers.yaml" --data changelog=true \
             --data project_name=demo-project --data "description=A demonstration project." \
             . "$RUNNER_TEMP/existing"
           if [ "$(cat "$RUNNER_TEMP/existing/CHANGELOG.md")" != "$(printf '# Changelog\n\nKept.')" ]; then
             echo "::error::Rendering the template replaced an existing CHANGELOG.md."
+            exit 1
+          fi
+
+      # Renovate updates projects with these options, and can't add --trust. Copier refuses tasks and
+      # Jinja extensions without it on any run, but migrations only on an update. The update is
+      # between two versions made here from this checkout, the first older than any a migration names.
+      - name: Check that a project updates without --trust
+        run: |
+          git clone --quiet . "$RUNNER_TEMP/template"
+          cd "$RUNNER_TEMP/template"
+          git config user.name CI
+          git config user.email ci@example.com
+          git tag v0.0.1
+          echo "# A change." >> template/.gitignore.jinja
+          git commit --quiet --all --message "chore: change the template"
+          git tag v9999.0.0
+          git init "$RUNNER_TEMP/updated"
+          uvx "copier@$COPIER_VERSION" copy --defaults --vcs-ref v0.0.1 \
+            --data-file "$RUNNER_TEMP/answers.yaml" \
+            --data project_name=demo-project --data "description=A demonstration project." \
+            "$RUNNER_TEMP/template" "$RUNNER_TEMP/updated"
+          cd "$RUNNER_TEMP/updated"
+          git add --all
+          git -c user.name=CI -c user.email=ci@example.com commit --quiet --message "chore: render the template"
+          uvx "copier@$COPIER_VERSION" update --skip-answered --defaults \
+            --answers-file .copier-answers.yml --vcs-ref v9999.0.0
+          changed="$(git diff --name-only | tr '\n' ' ')"
+          if [ "$changed" != ".copier-answers.yml .gitignore " ]; then
+            echo "::error::The update changed other files than the template did: $changed"
             exit 1
           fi
 

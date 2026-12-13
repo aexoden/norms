@@ -55,8 +55,9 @@ hook_reuse:
   default: "v6.3.0"
   when: false
 
-# Also the rumdl that CI installs and a Copier task runs to reflow the rendered
-# Markdown, without the "v": rumdl releases to PyPI and its hook mirror together.
+# Also the rumdl that CI installs and that the command in Copier's message runs
+# to reflow the rendered Markdown, without the "v": rumdl releases to PyPI and its
+# hook mirror together.
 # renovate: datasource=github-tags depName=rvben/rumdl-pre-commit
 hook_rumdl:
   default: "v0.4.2"

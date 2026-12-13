@@ -70,5 +70,8 @@ once:
 - Open work is kept in the issue tracker, or in `TODO.md` and `ROADMAP.md` at
   the root. A change that finishes an entry updates or removes it in the same
   commit.
-- Files the template rendered are updated with `uvx copier update --trust`.
-  Don't edit `.copier-answers.yml` by hand.
+- Files the template rendered are updated with `uvx copier update`. Don't edit
+  `.copier-answers.yml` by hand. Renovate's pull request for a new norms release
+  only runs that command, so before it is merged, resolve any conflicts marked
+  in the files, bring the lock files up to date, and follow the upgrade steps in
+  the release notes, whether or not the checks pass.
