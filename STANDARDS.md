@@ -309,6 +309,12 @@ it doesn't own, such as test fixtures, with `exclude`. Neither the hook nor CI
 configures rumdl elsewhere, with options such as `--disable` or `--config`, or
 lets findings pass with `--fail-on`.
 
+The configuration leaves `flavor` unset, so that rumdl chooses each file's.
+Since 0.4, rumdl lints the pages of an MkDocs or Zensical site with its `mkdocs`
+flavor, which follows how those tools read Markdown: nested lists are indented
+by four spaces, and the text of admonitions is wrapped. Setting `flavor`, even
+to `standard`, turns that off.
+
 There is no other configuration file that rumdl reads, since one in a
 subdirectory would replace `.rumdl.toml` for the files there: neither its own
 (`rumdl.toml`, `.config/rumdl.toml`, or `[tool.rumdl]` in a `pyproject.toml`),

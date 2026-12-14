@@ -47,15 +47,6 @@ elsewhere; each entry says what it waits on and what to do once it lands.
   restriction lint in the Lints section of `STANDARDS.md` and the template's
   `Cargo.toml`, fix what the new lints find in norms, and re-render the
   fixtures.
-- **Settle rumdl 0.4's new rules and MkDocs flavor.** rumdl 0.4 adds the opt-in
-  rules MD098, which rejects an inline disable comment naming no rule, MD099,
-  which prefers literal Unicode characters to HTML character references, and
-  MD100, which flags needless escapes, and lints Markdown under the `docs_dir`
-  of an MkDocs or Zensical site with its `mkdocs` flavor unless `flavor` is set.
-  When Renovate moves `hook_rumdl` to 0.4, check its changelog as `AGENTS.md`
-  describes, decide whether the standard `.rumdl.toml` enables each rule and
-  what `STANDARDS.md` says about `flavor`, and reflow the Markdown with the new
-  release.
 - **Drop the build script's search of Cargo's cache.** `cargo install --git`
   with `--tag` builds in a clone without the tag, so `build.rs`, norms' own and
   the template's, looks for the release tag in Cargo's bare repository, whose
@@ -79,6 +70,18 @@ elsewhere; each entry says what it waits on and what to do once it lands.
 
 ## Waiting on Nothing
 
+- **Review rumdl's opt-in rules.** The standard `.rumdl.toml` was converted from
+  a markdownlint configuration that set a few basic options, and nobody has gone
+  through the rules rumdl leaves off by default, which its
+  [global settings](https://rumdl.dev/global-settings/) list. Decide which to
+  enable with `extend-enable`, leaning strict, and update `STANDARDS.md`, the
+  template and the `rumdl-rules` check together. Leave it for a minor release,
+  since it adds a warning. Among them, rumdl 0.4 added MD098, which rejects an
+  inline disable comment naming no rule, MD099, which prefers literal Unicode
+  characters to HTML character references, and MD100, which flags needless
+  escapes. MD013 takes the text between two `$` in a paragraph for math and
+  won't wrap it, which writing one as `&#36;` works around; MD099 leaves that
+  alone, since it reports only characters outside ASCII.
 - **Color the common CI jobs.** The template's Python and TypeScript jobs that
   don't run tests set `FORCE_COLOR` (see Job Settings in `STANDARDS.md`), but
   the jobs every project has (`prek`, `norms-verify`, `tombi` and those running

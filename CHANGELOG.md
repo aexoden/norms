@@ -30,6 +30,11 @@ and this project adheres to
 - `STANDARDS.md` says that a person reviews each template update, which the
   shared Renovate preset never merges automatically, and that the hosted
   Renovate app can't update from a template that needs `--trust`.
+- `STANDARDS.md` says to leave rumdl's `flavor` unset. rumdl 0.4, which the
+  template now pins, then lints the pages of an MkDocs or Zensical site with its
+  `mkdocs` flavor, which indents nested lists by four spaces and wraps the text
+  of admonitions. A project with such a site runs `uvx rumdl@<version> fmt` when
+  it moves to rumdl 0.4, and fixes by hand what that leaves.
 
 ### Fixed
 

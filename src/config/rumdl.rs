@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // SPDX-FileCopyrightText: 2026 Jason Lynch <jason@aexoden.com>
 
-//! Type-safe model for `.rumdl.toml`, rumdl's configuration, as rumdl 0.3 reads it.
+//! Type-safe model for `.rumdl.toml`, rumdl's configuration, as rumdl 0.4 reads it.
 //!
 //! rumdl reads a global option from `[global]`, or from the top level when `[global]` doesn't set it, and a rule's
 //! options from a table named after the rule, by its code or its name in any case. Option names may be written in
