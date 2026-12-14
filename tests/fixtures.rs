@@ -352,4 +352,23 @@ mod tests {
             problems.join("\n")
         );
     }
+
+    /// `cargo install --git` reads every `Cargo.toml` in the repository, and prints an error for one it can't parse.
+    #[test]
+    fn cargo_manifests_parse() {
+        let pattern = root().join("tests/fixtures/**/Cargo.toml");
+        let manifests: Vec<_> = glob::glob(pattern.to_str().unwrap())
+            .unwrap()
+            .map(Result::unwrap)
+            .collect();
+        assert_ne!(manifests, Vec::<PathBuf>::new());
+        for path in manifests {
+            let parsed = fs::read_to_string(&path).unwrap().parse::<toml::Table>();
+            assert!(
+                parsed.is_ok(),
+                "{}: {parsed:?}\nTest a malformed manifest in tests/verify.rs instead.",
+                path.display()
+            );
+        }
+    }
 }

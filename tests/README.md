@@ -71,11 +71,12 @@ as `AGENTS.md` describes.
   `requires-python` name another version or a range, and a library's range
   excludes its pin.
 - `workspace` is a virtual Cargo workspace with a binary and a library member
-  matched by a glob, an excluded crate, a malformed member, a member found only
-  as a path dependency, and an unrelated crate that isn't a member. The library
-  matched by the glob is on the 2021 edition, while the binary and the path
-  dependency inherit 2024. Its `CHANGELOG.md` has a release, whose version the
-  binary and the path dependency inherit, while the library sets an older one.
+  matched by a glob, an excluded crate, a member found only as a path
+  dependency, and an unrelated crate that isn't a member. The library matched by
+  the glob is on the 2021 edition, while the binary and the path dependency
+  inherit 2024. Its `CHANGELOG.md` has a release, whose version the binary and
+  the path dependency inherit, while the library sets an older one.
+  `tests/verify.rs` adds a malformed member to a copy of it.
 - `pnpm-workspace` is a TypeScript component whose `pnpm-workspace.yaml` lists
   packages by a single-level glob, a recursive one, a negated one and one
   leading outside its directory. The packages it finds are one that conforms,

@@ -33,13 +33,6 @@ pass  components-search  Components: every directory searched
 pass  cargo-toml-exists  [.] Cargo.toml: exists
 pass  cargo-toml-valid  [.] Cargo.toml: valid
 pass  cargo-workspace-members  [.] Cargo.toml: workspace members found
-pass  cargo-toml-exists  [.] crates/broken/Cargo.toml: exists
-fail  cargo-toml-valid  [.] crates/broken/Cargo.toml: valid
-      Invalid TOML: TOML parse error at line 1, column 9
-        |
-      1 | [package
-        |         ^
-      unclosed table, expected `]`
 pass  cargo-toml-exists  [.] crates/cli/Cargo.toml: exists
 pass  cargo-toml-valid  [.] crates/cli/Cargo.toml: valid
 pass  cargo-toml-license  [.] crates/cli/Cargo.toml: has license

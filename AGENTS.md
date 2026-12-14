@@ -97,7 +97,10 @@ cargo run -- verify --deny-warnings /tmp/demo
 - When the template changes in a way the checks see, re-render the language
   fixtures with `NORMS_RENDER=1 cargo test --test fixtures`.
 - Fixtures are kept exactly as written: the hooks skip them and `REUSE.toml`
-  covers them, so one may be deliberately broken or lack headers.
+  covers them, so one may be deliberately broken or lack headers. A `Cargo.toml`
+  must still parse, since `cargo install --git` reads every one in the
+  repository and prints an error for each it can't; write a malformed one in a
+  test.
 
 ## Template
 

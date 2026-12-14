@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // SPDX-FileCopyrightText: 2026 Jason Lynch <jason@aexoden.com>
 
-//! Runs `norms verify` to check its exit code, on a copy of a conforming
-//! fixture that is changed to make a check warn.
+//! Runs `norms verify` on changed copies of fixtures, to check its exit code
+//! and how it reports a manifest too malformed to be a fixture.
 
 #[cfg(test)]
 mod tests {
@@ -10,6 +10,8 @@ mod tests {
     use std::fs;
     use std::path::Path;
     use std::process::{Command, Output};
+
+    use serde_json::Value;
 
     fn root() -> &'static Path {
         Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -78,7 +80,7 @@ mod tests {
 
         let json = verify(&project, &["--json", "--deny-warnings"]);
         assert_eq!(json.status.code(), Some(1));
-        let output: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+        let output: Value = serde_json::from_slice(&json.stdout).unwrap();
         assert_eq!(output.pointer("/summary/warnings").unwrap(), 1);
 
         waive(&project, &["readme-exists", "license-exists"]);
@@ -129,5 +131,61 @@ mod tests {
         );
         let waived = verify(&project, &["--deny-warnings"]);
         assert!(waived.status.success(), "{waived:?}");
+    }
+
+    /// Runs `norms verify --json` and returns the results about the file `manifest`, then the others.
+    fn results_about(project: &Path, manifest: &str) -> (Vec<Value>, Vec<Value>) {
+        let output: Value = serde_json::from_slice(&verify(project, &["--json"]).stdout).unwrap();
+        output
+            .get("results")
+            .and_then(Value::as_array)
+            .unwrap()
+            .iter()
+            .cloned()
+            .partition(|result| {
+                result
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .unwrap()
+                    .starts_with(manifest)
+            })
+    }
+
+    /// The malformed manifest is written here rather than kept in the `workspace` fixture, since
+    /// `cargo install --git` reads every `Cargo.toml` in the repository and prints an error for it.
+    #[test]
+    fn malformed_workspace_member_fails_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let project = dir.path().join("project");
+        copy_dir(&root().join("tests/fixtures/workspace"), &project);
+        let manifest = "crates/broken/Cargo.toml";
+        let (absent, without) = results_about(&project, manifest);
+        assert!(absent.is_empty(), "{absent:?}");
+
+        fs::create_dir_all(project.join("crates/broken")).unwrap();
+        fs::write(project.join(manifest), "[package\nname = \"broken\"\n").unwrap();
+        let (about, others) = results_about(&project, manifest);
+
+        let statuses: Vec<_> = about
+            .iter()
+            .map(|result| ["id", "status"].map(|key| result.get(key).and_then(Value::as_str)))
+            .collect();
+        assert_eq!(
+            statuses,
+            [
+                [Some("cargo-toml-exists"), Some("pass")],
+                [Some("cargo-toml-valid"), Some("fail")],
+            ]
+        );
+        let message = about
+            .last()
+            .and_then(|result| result.get("message"))
+            .and_then(Value::as_str)
+            .unwrap();
+        assert!(message.starts_with("Invalid TOML: "), "{message}");
+        assert_eq!(
+            others, without,
+            "the other members' results must not change"
+        );
     }
 }

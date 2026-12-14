@@ -41,6 +41,8 @@ and this project adheres to
   ones work, and `README.md` says how to finish them before merging.
 - Name the package in the `cargo install` command in `README.md`. Without it,
   Cargo refused to choose between norms and the test fixtures' packages.
+- Installing norms with `cargo install --git` no longer prints an "unclosed
+  table" error, which came from a deliberately malformed test fixture.
 
 ## [0.4.0] - 2026-12-09
 
