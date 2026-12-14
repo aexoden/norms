@@ -5,7 +5,7 @@
 name = "demo-python"
 description = "A demo."
 readme = "README.md"
-requires-python = "==3.15.2"
+requires-python = "==3.15.3"
 license = "MIT"
 license-files = ["LICENSES/*.txt"]
 authors = [{ name = "Jason Lynch", email = "jason@aexoden.com" }]
@@ -29,7 +29,7 @@ dev = [
   "mypy==2.4.1",
   "pytest==9.2.0",
   "pytest-cov==7.1.0",
-  "ruff==0.17.6",
+  "ruff==0.17.7",
 ]
 
 [build-system]
@@ -90,4 +90,4 @@ convention = "google"
 # Reinstall the project when HEAD or tags move, so the reported version stays current.
 cache-keys = [{ file = "pyproject.toml" }, { git = { commit = true, tags = true } }]
 exclude-newer = "3 days"
-required-version = ">=0.13.13"
+required-version = ">=0.13.14"

@@ -8,6 +8,17 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-14
+
+norms 0.4.1 lets the hosted Renovate app update projects from the template,
+which no longer needs `--trust`, starting with the release after this one.
+Update to this one yourself, with `uvx copier update --trust --skip-tasks`, as
+its entry under Changed describes. Projects that deny warnings, as the
+standards' hook does, should expect one new warning, for a
+`check-merge-conflict` hook without `--assume-in-merge`, which that update adds.
+`STANDARDS.md` also follows the rumdl 0.4 update, after which a project with an
+MkDocs or Zensical site needs to reformat its pages.
+
 ### Added
 
 - Warn when the `check-merge-conflict` hook doesn't pass `--assume-in-merge`
@@ -673,7 +684,8 @@ each says what it expects, `STANDARDS.md` explains the standard behind it, and
 
 - Add initial version of the `norms` verification tool.
 
-[Unreleased]: https://github.com/aexoden/norms/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/aexoden/norms/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/aexoden/norms/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/aexoden/norms/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/aexoden/norms/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/aexoden/norms/compare/v0.2.0...v0.3.0

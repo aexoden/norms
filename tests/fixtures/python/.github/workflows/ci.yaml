@@ -18,9 +18,9 @@ permissions: {}
 # comment above each one.
 env:
   # renovate: datasource=pypi depName=prek
-  PREK_VERSION: "0.6.0"
+  PREK_VERSION: "0.6.1"
   # renovate: datasource=pypi depName=rumdl
-  RUMDL_VERSION: "0.3.11"
+  RUMDL_VERSION: "0.4.2"
 
 # Jobs that don't run tests set FORCE_COLOR, so that their tools color their
 # output, which isn't a terminal here. The test jobs don't, since the tests would
@@ -42,7 +42,7 @@ jobs:
           persist-credentials: false
 
       - name: Install prek
-        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
         with:
           tool: prek@${{ env.PREK_VERSION }}
 
@@ -95,7 +95,7 @@ jobs:
           persist-credentials: false
 
       - name: Install prek
-        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
         with:
           tool: prek@${{ env.PREK_VERSION }}
 
@@ -132,7 +132,7 @@ jobs:
           persist-credentials: false
 
       - name: Lint Markdown with rumdl
-        uses: rvben/rumdl@34f714c2914c35f30808824570a2666a6a6a88f9 # v0.3.11
+        uses: rvben/rumdl@237760b9734bb27a55594226f9a5aa91eeb33d90 # v0.4.2
         with:
           version: ${{ env.RUMDL_VERSION }}
           report-type: annotations
@@ -150,7 +150,7 @@ jobs:
           persist-credentials: false
 
       - name: Install Tombi
-        uses: tombi-toml/setup-tombi@8db5783a902890d78c51007afcc16036e02c9f76 # v1.11.4
+        uses: tombi-toml/setup-tombi@8b065414db3c89093b6300c6910167ffe30cd621 # v1.12.0
         with:
           enable-cache: false
 
@@ -194,7 +194,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.13"
+          version: "0.13.14"
 
       - name: Install dependencies
         run: uv sync --locked
@@ -219,7 +219,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.13"
+          version: "0.13.14"
 
       - name: Install dependencies
         run: uv sync --locked
@@ -245,7 +245,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.13"
+          version: "0.13.14"
 
       - name: Install dependencies
         run: uv sync --locked
@@ -270,7 +270,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.13"
+          version: "0.13.14"
 
       - name: Install dependencies
         run: uv sync --locked
@@ -295,7 +295,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.13"
+          version: "0.13.14"
 
       - name: Install dependencies
         run: uv sync --locked
@@ -322,7 +322,7 @@ jobs:
         with:
           # The jobs share setup-uv's cache, which this one would save without the packages they install.
           enable-cache: false
-          version: "0.13.13"
+          version: "0.13.14"
 
       - name: Check that uv.lock is up to date
         run: uv lock --check

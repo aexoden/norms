@@ -74,7 +74,7 @@ id = "reuse"
 # Markdown
 [[repos]]
 repo = "https://github.com/rvben/rumdl-pre-commit"
-rev = "v0.3.11"
+rev = "v0.4.2"
 
 [[repos.hooks]]
 id = "rumdl-check"
@@ -83,7 +83,7 @@ priority = "check"
 # TOML
 [[repos]]
 repo = "https://github.com/tombi-toml/tombi-pre-commit"
-rev = "v1.11.4"
+rev = "v1.12.0"
 
 [[repos.hooks]]
 id = "tombi-format"
@@ -115,7 +115,7 @@ args = ["feat", "fix", "perf", "refactor", "style", "test", "docs", "build", "ci
 # norms: commit messages, and the project against the standards
 [[repos]]
 repo = "https://github.com/aexoden/norms"
-rev = "v0.4.0"
+rev = "v0.4.1"
 
 [[repos.hooks]]
 id = "norms-commit-msg"
