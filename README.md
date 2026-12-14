@@ -52,7 +52,7 @@ Projects rendered from the template already have both. To run norms directly,
 install it with Cargo:
 
 ```sh
-cargo install --locked --git https://github.com/aexoden/norms --tag vX.Y.Z
+cargo install --locked --git https://github.com/aexoden/norms --tag vX.Y.Z norms
 ```
 
 ### Commands

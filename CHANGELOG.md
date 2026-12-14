@@ -39,6 +39,8 @@ and this project adheres to
   Its pull request for this release still fails that way, since the version the
   project comes from has tasks, so make this update yourself, as above. Later
   ones work, and `README.md` says how to finish them before merging.
+- Name the package in the `cargo install` command in `README.md`. Without it,
+  Cargo refused to choose between norms and the test fixtures' packages.
 
 ## [0.4.0] - 2026-12-09
 
