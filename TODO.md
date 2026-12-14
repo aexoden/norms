@@ -56,6 +56,15 @@ elsewhere; each entry says what it waits on and what to do once it lands.
   describes, decide whether the standard `.rumdl.toml` enables each rule and
   what `STANDARDS.md` says about `flavor`, and reflow the Markdown with the new
   release.
+- **Drop the build script's search of Cargo's cache.** `cargo install --git`
+  with `--tag` builds in a clone without the tag, so `build.rs`, norms' own and
+  the template's, looks for the release tag in Cargo's bare repository, whose
+  layout isn't documented (`cargo_cache_tag`). Once Cargo sets the tag in the
+  clone
+  ([rust-lang/cargo#15467](https://github.com/rust-lang/cargo/issues/15467)),
+  drop the function and the paragraph in `STANDARDS.md`. If Cargo moves its
+  cache first, `tests/build_version.rs` fails, and installs report the commit
+  again.
 
 ## Tools to Watch
 

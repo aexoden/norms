@@ -43,6 +43,11 @@ and this project adheres to
   Cargo refused to choose between norms and the test fixtures' packages.
 - Installing norms with `cargo install --git` no longer prints an "unclosed
   table" error, which came from a deliberately malformed test fixture.
+- norms, and the template's Rust applications, report a release's version, such
+  as `0.4.0`, when installed with `cargo install --git` and `--tag`. They
+  reported `0.4.0+g883d2ce`, since Cargo builds in a clone without the tag; the
+  build script now looks for the tag in Cargo's cache. `copier update` brings
+  the change in.
 
 ## [0.4.0] - 2026-12-09
 

@@ -236,6 +236,12 @@ through `build.rs`, which sets `BUILD_VERSION` for `env!("BUILD_VERSION")`, and
 for TypeScript through `vite.config.ts`, which sets `__APP_VERSION__` through
 `define`, declared in `src/vite-env.d.ts`.
 
+`cargo install --git` with `--tag v0.2.0` builds in a clone that lacks the tag
+([rust-lang/cargo#15467](https://github.com/rust-lang/cargo/issues/15467)), so
+`build.rs` also looks for a release tag on the commit in Cargo's cache, and
+reports `0.2.0`. An install of any other commit names it, and so may one of a
+release by `--rev` or `--branch`, for which Cargo may not fetch the tag.
+
 ### Agent Guidance
 
 A project should have an `AGENTS.md`, which guides AI coding agents working on
