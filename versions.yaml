@@ -156,7 +156,7 @@ py_basedpyright:
 
 # renovate: datasource=pypi depName=mypy
 py_mypy:
-  default: "2.4.1"
+  default: "2.5.0"
   when: false
 
 # renovate: datasource=pypi depName=pytest
