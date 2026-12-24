@@ -60,7 +60,7 @@ hook_reuse:
 # hook mirror together.
 # renovate: datasource=github-tags depName=rvben/rumdl-pre-commit
 hook_rumdl:
-  default: "v0.4.2"
+  default: "v0.4.3"
   when: false
 
 # renovate: datasource=github-tags depName=tombi-toml/tombi-pre-commit
@@ -104,7 +104,7 @@ action_reuse:
 
 # renovate: datasource=github-tags depName=rvben/rumdl
 action_rumdl:
-  default: "237760b9734bb27a55594226f9a5aa91eeb33d90 # v0.4.2"
+  default: "205caedb219a954402c061503bf9402bf0d90d8b # v0.4.3"
   when: false
 
 # renovate: datasource=github-tags depName=tombi-toml/setup-tombi
