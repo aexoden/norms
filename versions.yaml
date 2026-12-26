@@ -151,7 +151,7 @@ action_setup_pnpm:
 
 # renovate: datasource=pypi depName=basedpyright
 py_basedpyright:
-  default: "1.40.2"
+  default: "1.40.3"
   when: false
 
 # renovate: datasource=pypi depName=mypy
