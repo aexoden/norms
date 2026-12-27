@@ -20,7 +20,7 @@ env:
   # renovate: datasource=pypi depName=copier
   COPIER_VERSION: "9.19.2"
   # renovate: datasource=pypi depName=rumdl
-  RUMDL_VERSION: "0.4.3"
+  RUMDL_VERSION: "0.4.4"
 
 jobs:
   norms-verify:
@@ -160,7 +160,7 @@ jobs:
           persist-credentials: false
 
       - name: Lint Markdown with rumdl
-        uses: rvben/rumdl@205caedb219a954402c061503bf9402bf0d90d8b # v0.4.3
+        uses: rvben/rumdl@fd5cb6dbca46cf91637c55567dbda6bfcdc20b06 # v0.4.4
         with:
           version: ${{ env.RUMDL_VERSION }}
           report-type: annotations
