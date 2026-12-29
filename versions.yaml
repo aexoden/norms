@@ -134,7 +134,7 @@ action_cargo_deny:
 
 # renovate: datasource=github-tags depName=taiki-e/install-action
 action_install_action:
-  default: "f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8"
+  default: "22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9"
   when: false
 
 # renovate: datasource=github-tags depName=astral-sh/setup-uv
