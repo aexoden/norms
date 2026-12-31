@@ -65,7 +65,7 @@ hook_rumdl:
 
 # renovate: datasource=github-tags depName=tombi-toml/tombi-pre-commit
 hook_tombi:
-  default: "v1.12.8"
+  default: "v1.12.10"
   when: false
 
 # renovate: datasource=github-tags depName=zizmorcore/zizmor-pre-commit
@@ -109,7 +109,7 @@ action_rumdl:
 
 # renovate: datasource=github-tags depName=tombi-toml/setup-tombi
 action_setup_tombi:
-  default: "4a8229a31e30c64524c90ed84b71824a0e3db266 # v1.12.8"
+  default: "1cd2f60b4e033414a25b2312bcd359c40fc7a679 # v1.12.10"
   when: false
 
 # renovate: datasource=github-tags depName=zizmorcore/zizmor-action
